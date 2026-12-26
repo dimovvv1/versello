@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import { closeQuotes, fit, LINE, SMALLEST, textArea } from '../src/feed/fit.ts';
+import { sceneAt, SCENES } from '../src/feed/scenes.ts';
+import { createOrder } from '../src/feed/shuffle.ts';
+import { findPlace, toSearch } from '../src/db/query.ts';
+import { prepareUser, readLastChapter, readPlace, readSaved, savedKey, setSaved, writeLastChapter, writePosition } from '../src/db/user.ts';
+import { CLOSE, MOST, OPEN, readBooks, readChapter, readFeed, readText, search } from '../src/db/bible.ts';
+import { font } from '../tools/font.mts';
+
+/** Gives Node's own SQLite the few functions of expo-sqlite that the app uses. */
+function expo(db: DatabaseSync): any {
+  return { execSync: (q: string) => db.exec(q), getAllSync: (q: string, ...a: any[]) => db.prepare(q).all(...a), getFirstSync: (q: string, ...a: any[]) => db.prepare(q).get(...a) ?? null,
+    runSync: (q: string, ...a: any[]) => db.prepare(q).run(...a), getAllAsync: async (q: string, ...a: any[]) => db.prepare(q).all(...a), getFirstAsync: async (q: string, ...a: any[]) => db.prepare(q).get(...a) ?? null, runAsync: async (q: string, ...a: any[]) => db.prepare(q).run(...a) };
+}
+const bible = new DatabaseSync('assets/bible/bsb.db', { readOnly: true }), feed = readFeed(expo(bible));
+
+test('the Bible is complete and equals the source, letter by letter', () => {
+  const rows = bible.prepare("SELECT b.name || ' ' || (v.id / 1000 % 1000) || ':' || (v.id % 1000) AS ref, h.text AS heading, v.text AS text FROM verses v JOIN books b ON b.id = v.id / 1000000 LEFT JOIN headings h ON h.id = v.id ORDER BY v.id").all() as any[];
+  const source = readFileSync('.cache/src/bsb.txt', 'utf8').split(/\r?\n/).slice(3).filter(Boolean);
+  assert.equal(rows.length, 31102);
+  rows.forEach((r, i) => assert.equal(`${r.ref}\t${r.heading ? r.heading + ' ' : ''}${r.text ?? ''}`, source[i].trimEnd() + (r.text ? '' : '\t')));
+  assert.equal((bible.prepare('SELECT count(*) AS n FROM books').get() as any).n, 66);
+});
+test('search finds words, also in another form', () => {
+  const find = (q: string) => (bible.prepare('SELECT rowid AS id FROM search WHERE search MATCH ? ORDER BY rank').all(q) as any[]).map(r => r.id);
+  assert.ok(find('shepherd want').includes(19023001));
+  assert.ok(find('loving').includes(43003016));
+});
+test('every round shows each verse once and does not open with recent ones', () => {
+  for (const size of [1, 2, 5, 40, feed.length]) for (const seed of [0, 1, 987654321]) {
+    const order = createOrder(size, seed), round = (r: number) => Array.from({ length: size }, (_, i) => order(r * size + i));
+    for (let r = 0; r < 5; r++) assert.equal(new Set(round(r)).size, size);
+    const guard = Math.min(50, Math.floor(size / 4));
+    for (let r = 1; r < 5; r++) { const before = new Set(round(r - 1).slice(size - guard)); for (const v of round(r).slice(0, guard)) assert.ok(!before.has(v), `size ${size} seed ${seed} round ${r}`); }
+  }
+});
+test('the same seed gives the same order, another seed another one', () => {
+  const list = (seed: number) => Array.from({ length: 100 }, (_, i) => createOrder(feed.length, seed)(i));
+  assert.deepEqual(list(5), list(5));
+  assert.notDeepEqual(list(5), list(6));
+});
+test('every verse of the feed fits on small and large phones, also with large text', () => {
+  const lora = font('node_modules/@expo-google-fonts/lora/500Medium/Lora_500Medium.ttf'), tight: string[] = [];
+  for (const [width, height, top] of [[320, 568, 24], [360, 640, 24], [393, 852, 40], [412, 915, 40], [800, 1280, 24]]) for (const scale of [0.85, 1, 1.3, 2]) for (const v of feed) {
+    const area = textArea(width, height, top), room = area.height, size = fit(v.text, area.width, room, scale);
+    const used = lora.lines(v.text, size, area.width) * Math.round(size * LINE);
+    if (used > room + size * 0.5) tight.push(`${v.reference} on ${width}x${height}, size ${size}: ${used} of ${Math.round(room)}`);
+    assert.ok(size >= SMALLEST);
+  }
+  assert.deepEqual(tight, []);
+});
+test('text is readable on every background', () => {
+  const light = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  SCENES.forEach((s, i) => { for (const sky of s.sky) for (const ink of [s.ink, s.soft]) assert.ok(contrast(sky, ink) >= 4.5, `scene ${i} ${sky} ${ink} ${contrast(sky, ink).toFixed(2)}`); });
+});
+test('ten verses in a row have ten different backgrounds', () => {
+  for (let p = 0; p < 50; p++) assert.equal(new Set(Array.from({ length: 10 }, (_, i) => sceneAt(p + i))).size, 10);
+});
+test('quotation marks are closed on a card', () => {
+  assert.equal(closeQuotes('He said, “Go'), 'He said, “Go”');
+  assert.equal(closeQuotes('go.”'), '“go.”');
+  for (const v of feed) assert.equal(v.text.split('“').length, v.text.split('”').length, v.reference);
+});
+test('place and saved verses survive a restart and are independent of the Bible file', async () => {
+  const db = expo(new DatabaseSync(':memory:'));
+  prepareUser(db);
+  const place = readPlace(db);
+  assert.equal(place.position, 0);
+  await writePosition(db, 712); await setSaved(db, feed[3], true); await setSaved(db, feed[4], true); await setSaved(db, feed[4], false); await setSaved(db, feed[3], true);
+  prepareUser(db);
+  assert.deepEqual(readPlace(db), { seed: place.seed, position: 712 });
+  assert.deepEqual(readSaved(db).map(savedKey), [savedKey(feed[3])]);
+  assert.equal(readLastChapter(db), undefined);
+  await writeLastChapter(db, 43003);
+  assert.equal(readLastChapter(db), 43003);
+});
+
+const app = expo(bible), books = readBooks(app);
+test('places are understood the way people write them', () => {
+  const place = (s: string) => { const p = findPlace(s, books); return p && `${p.book.name} ${p.chapter}${p.verse ? ':' + p.verse : ''}`; };
+  const cases: Record<string, string | undefined> = { 'John 3:16': 'John 3:16', ' john 3 ': 'John 3', 'ps 23': 'Psalm 23', 'Psalms 119:105': 'Psalm 119:105', '1 cor 13,4': '1 Corinthians 13:4', '1cor 13:4-7': '1 Corinthians 13:4', 'II': undefined, 'Song of Songs 2': 'Song of Solomon 2',
+    'jude 24': 'Jude 1:24', 'Phil 4:13': 'Philippians 4:13', 'rev. 21.4': 'Revelation 21:4', 'gen 51': undefined, 'love 3': undefined, 'love': undefined, 'is': undefined, 'am': undefined, 'song': undefined, 'Romans': 'Romans 1', '3 john 4': '3 John 1:4', '': undefined, '3:16': undefined };
+  for (const [input, expected] of Object.entries(cases)) assert.equal(place(input), expected, input);
+  for (const b of books) assert.equal(place(`${b.name} 1:1`), `${b.name} 1:1`);
+});
+test('search takes anything people type', async () => {
+  const ids = async (s: string) => (await search(app, s)).hits.map(h => h.id);
+  assert.ok((await ids('shepherd want')).includes(19023001));
+  assert.ok((await ids('Lord\'s hous')).length > 0);
+  for (const part of ['lovin', 'righteousnes', 'forgivene', 'mercie', 'shephe']) assert.ok((await ids(part)).length > 0, part);
+  assert.ok((await ids('shephe')).includes(19023001));
+  assert.deepEqual(await ids('zzzz'), []);
+  for (const nasty of ['"', "' OR 1=1", 'NOT', 'a AND', '(((', '*', 'text:love', 'love*', '-', '“love”', 'é', '🙂', 'NEAR(a b)']) await search(app, nasty);
+  assert.equal(toSearch('* " ('), '');
+  const love = await search(app, 'love');
+  assert.equal(love.hits.length, MOST); assert.ok(love.total > MOST);
+  for (const h of love.hits) assert.equal(h.text.replaceAll(OPEN, '').replaceAll(CLOSE, ''), readText(app, h.id, h.id));
+});
+test('every chapter can be read', () => {
+  let verses = 0, headings = 0;
+  for (const b of books) for (let c = 1; c <= b.chapters; c++) { const lines = readChapter(app, b.id, c); assert.ok(lines.length); assert.equal(lines[0].id % 1000, 1); verses += lines.length; headings += lines.filter(l => l.heading).length; }
+  assert.equal(verses, 31102); assert.equal(headings, 116);
+});

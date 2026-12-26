@@ -1,0 +1,26 @@
+# Progress
+Plan: approved 26 December 2026. Steps 1 to 3 are done (setup, Bible database, swipe prototype), the owner confirmed that 1.0.0 works on their phone. Step 4 is done except settings.
+
+**Now: the owner tries 1.1.0** (chapters, search, saved list). Build with `./build-apk.sh small`, then zip it for the chat (limit 30 MB). Raise `version` and `versionCode` in `app.json` for each new file.
+
+Next, after their feedback: settings (text size, light or dark), then the longer verse list.
+
+## Decisions
+- Expo SDK 58, TypeScript. Bible text BSB (public domain). Android first, free, no ads, published on GitHub later. Nothing is published or committed without the owner's yes.
+- One database file per translation instead of a translation column: smaller downloads, same verse numbers everywhere.
+- Psalm headings ("A Psalm of David.") are separated from verse 1. 16 verse numbers are empty on purpose, this translation leaves them out.
+- The search index knows word stems ("loving" finds "loved"). A half-typed last word is shortened until something fits (`search` in `src/db/bible.ts`).
+- `react-native-worklets` and `react-native-reanimated` are only there because `expo-router` needs them. Keep them at the versions `npx expo install` picks: newer ones break the Android build.
+- Letter widths come from the font (`tools/letters.mts`), so text size is worked out before drawing. Run it again if the font or text changes.
+
+## Tested
+12 tests (text letter by letter, shuffle, fit on 5 screen sizes, contrast, saving, places, search, every chapter), 20 of 20 Expo checks, Android bundle, use in Firefox. In an Android 15 emulator without internet: start, swipe, books and chapters (first, last, left-out verse, Psalm 119:176), search with the keyboard, save, share sheet, saved list, back button, restart, text size 130%. The emulator needs `./build-apk.sh emulator`, the file for phones only holds ARM code and crashes there. **Not tested: 1.1.0 on a real phone, scrolling speed, vibration, screen reader, tablets.**
+
+## Watch
+- `npm audit`: 3 moderate findings in Expo's own build tools (minimatch), not in the app. Don't "fix --force", it downgrades Expo.
+- The browser version needs special headers and is only for tests.
+
+## Before a public release
+- The APK is signed with Expo's public test key. Make an own key, back it up, and change the package name `app.biblescroll.prototype`. Installed test versions must then be removed once, which deletes their saved verses.
+- The app icon is still Expo's example icon.
+- Android tools (Java 17, SDK, emulator) are in `.tools/`, their Google licence was accepted for the build.

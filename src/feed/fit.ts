@@ -1,0 +1,47 @@
+import { LETTERS } from './letters.ts';
+
+export const LARGEST = 34, SMALLEST = 16, LINE = 1.42;
+
+/** Unknown letters count as wide. The small reserve covers rounding on the phone. */
+function widthOf(word: string) {
+  let sum = 0;
+  for (const c of word) sum += LETTERS[c] ?? 900;
+  return (sum / 1000) * 1.025;
+}
+
+/** Lines a text needs, breaking only between words. `width` is counted in font sizes. */
+function lines(words: number[], width: number) {
+  const space = widthOf(' ');
+  let count = 1, used = 0;
+  for (const word of words) {
+    if (used && used + space + word > width) { count++; used = word; }
+    else used += (used ? space : 0) + word;
+  }
+  return count;
+}
+
+/** Where the text goes: above the sun, with space for the reference below it. */
+export function textArea(width: number, height: number, top: number) {
+  const side = Math.max(28, (width - 620) / 2), above = top + 36, end = height * 0.685;
+  return { side, above, end, width: width - side * 2, height: end - above - 44 };
+}
+
+/** The largest comfortable font size at which the verse fits. `scale` is the text size set on the phone. */
+export function fit(text: string, width: number, height: number, scale = 1) {
+  const wish = Math.round(LARGEST * Math.min(Math.max(scale, 0.8), 1.5));
+  const words = text.split(' ').map(widthOf), longest = Math.max(...words);
+  for (let size = wish; size > SMALLEST; size--) {
+    if (longest * size <= width && lines(words, width / size) * Math.round(size * LINE) <= height) return size;
+  }
+  return SMALLEST;
+}
+
+/** A verse can open or close a quotation that runs over several verses. On a card of its own it gets both marks. */
+export function closeQuotes(text: string) {
+  let open = 0, missing = 0;
+  for (const c of text) {
+    if (c === '“') open++;
+    else if (c === '”') { if (open) open--; else missing++; }
+  }
+  return '“'.repeat(missing) + text + '”'.repeat(open);
+}
