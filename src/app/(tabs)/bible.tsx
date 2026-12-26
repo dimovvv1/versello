@@ -7,10 +7,10 @@ import { readLastChapter } from '../../db/user';
 import { useApp } from '../../state';
 import { openChapter } from '../../ui/open';
 import { Page } from '../../ui/parts';
-import { accent, bold, card, ink, line, serif, soft, tint } from '../../ui/theme';
+import { bold, serif } from '../../ui/theme';
 
 export default function Bible() {
-  const { books, user } = useApp();
+  const { books, user, colors: { accent, ink, soft, tint } } = useApp();
   const [open, setOpen] = useState<number>(), [last, setLast] = useState<number>();
   useFocusEffect(useCallback(() => setLast(readLastChapter(user)), [user]));
   const book = last ? books[Math.floor(last / 1000) - 1] : undefined, toggle = (id: number) => setOpen(old => (old === id ? undefined : id));
@@ -35,6 +35,7 @@ export default function Bible() {
 }
 
 function BookRow({ book, open, onToggle }: { book: Book; open: boolean; onToggle: (id: number) => void }) {
+  const { colors: { accent, card, ink, line, soft, tint } } = useApp();
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: line }}>
       <Pressable onPress={() => (book.chapters === 1 ? openChapter(book.id, 1) : onToggle(book.id))} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center' }}>

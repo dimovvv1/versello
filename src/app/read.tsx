@@ -7,10 +7,10 @@ import { readChapter } from '../db/bible';
 import { writeLastChapter } from '../db/user';
 import { useApp } from '../state';
 import { IconButton } from '../ui/parts';
-import { accent, bold, card, ink, line, paper, serif, soft, tint } from '../ui/theme';
+import { bold, serif } from '../ui/theme';
 
 export default function Read() {
-  const { bible, user, books, saved, save, share, nameOf } = useApp(), inset = useSafeAreaInsets();
+  const { bible, user, books, saved, save, share, nameOf, scale, colors: { accent, card, ink, line, paper, soft, tint, chosen: strong } } = useApp(), inset = useSafeAreaInsets();
   const params = useLocalSearchParams<{ book: string; chapter: string; first?: string; last?: string }>();
   // A link can hold anything, so everything is brought into range.
   const book = books[Math.min(Math.max(Number(params.book) || 1, 1), books.length) - 1], chapter = Math.min(Math.max(Number(params.chapter) || 1, 1), book.chapters);
@@ -31,20 +31,20 @@ export default function Read() {
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: line }}>
         <IconButton icon="arrow-back" label="Back" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.replace('/bible'))} />
         <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: bold, fontSize: 19, color: ink }}>{book.name} {chapter}</Text>
-        <View style={{ width: 48 }} />
+        <IconButton icon="text" label="Text size and look" color={ink} onPress={() => router.push('/settings')} />
       </View>
       <ScrollView key={`${book.id}-${chapter}-${first}`} ref={scroll} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 40, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
         {verses.map(({ id, text, heading }) => {
           const n = id % 1000, marked = n >= first && n <= last && first > 0;
           return (
             <View key={id} onLayout={n === first ? e => { if (!moved.current) { moved.current = true; scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 90), animated: false }); } } : undefined}>
-              {heading && <Text style={{ fontFamily: serif, fontSize: 15, lineHeight: 23, color: soft, paddingHorizontal: 8, paddingBottom: 10 }}>{heading}</Text>}
+              {heading && <Text style={{ fontFamily: serif, fontSize: 15 * scale, lineHeight: 23 * scale, color: soft, paddingHorizontal: 8, paddingBottom: 10 }}>{heading}</Text>}
               {text === null
-                ? <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 22, color: soft, paddingHorizontal: 8, paddingVertical: 6 }}>{n}  This translation leaves out verse {n}, because the oldest manuscripts do not contain it.</Text>
+                ? <Text style={{ fontFamily: serif, fontSize: 14 * scale, lineHeight: 22 * scale, color: soft, paddingHorizontal: 8, paddingVertical: 6 }}>{n}  This translation leaves out verse {n}, because the oldest manuscripts do not contain it.</Text>
                 : (
-                  <Pressable onPress={() => setChosen(old => (old === id ? undefined : id))} accessibilityRole="button" accessibilityState={{ selected: chosen === id }} style={{ paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: chosen === id ? '#EBCF9F' : marked ? tint : undefined }}>
-                    <Text style={{ fontFamily: serif, fontSize: 19, lineHeight: 30, color: ink }}>
-                      <Text style={{ fontFamily: bold, fontSize: 13, color: accent }}>{n}  </Text>{text}{savedAs(id) && <Text>  <Ionicons name="heart" size={13} color={accent} /></Text>}
+                  <Pressable onPress={() => setChosen(old => (old === id ? undefined : id))} accessibilityRole="button" accessibilityState={{ selected: chosen === id }} style={{ paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: chosen === id ? strong : marked ? tint : undefined }}>
+                    <Text style={{ fontFamily: serif, fontSize: 19 * scale, lineHeight: 30 * scale, color: ink }}>
+                      <Text style={{ fontFamily: bold, fontSize: 13 * scale, color: accent }}>{n}  </Text>{text}{savedAs(id) && <Text>  <Ionicons name="heart" size={13} color={accent} /></Text>}
                     </Text>
                   </Pressable>
                 )}
@@ -69,6 +69,7 @@ export default function Read() {
 }
 
 function Step({ to, side, onPress }: { to?: readonly [{ name: string }, number]; side: 'left' | 'right'; onPress: () => void }) {
+  const { colors: { accent } } = useApp();
   if (!to) return <View style={{ flex: 1 }} />;
   const arrow = <Ionicons name={side === 'left' ? 'chevron-back' : 'chevron-forward'} size={20} color={accent} />;
   return (

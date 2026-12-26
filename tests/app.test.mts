@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { closeQuotes, fit, LINE, SMALLEST, textArea } from '../src/feed/fit.ts';
+import { release, SPRING } from '../src/feed/pager.ts';
+import { DARK, LIGHT } from '../src/ui/theme.ts';
 import { sceneAt, SCENES } from '../src/feed/scenes.ts';
 import { createOrder } from '../src/feed/shuffle.ts';
 import { findPlace, toSearch } from '../src/db/query.ts';
-import { prepareUser, readLastChapter, readPlace, readSaved, savedKey, setSaved, writeLastChapter, writePosition } from '../src/db/user.ts';
+import { prepareUser, readLastChapter, readPlace, readSaved, readSetting, savedKey, setSaved, writeLastChapter, writePosition, writeSetting } from '../src/db/user.ts';
 import { CLOSE, MOST, OPEN, readBooks, readChapter, readFeed, readText, search } from '../src/db/bible.ts';
 import { font } from '../tools/font.mts';
 
@@ -56,9 +58,12 @@ test('text is readable on every background', () => {
   const light = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   SCENES.forEach((s, i) => { for (const sky of s.sky) for (const ink of [s.ink, s.soft]) assert.ok(contrast(sky, ink) >= 4.5, `scene ${i} ${sky} ${ink} ${contrast(sky, ink).toFixed(2)}`); });
+  for (const [name, c] of Object.entries({ LIGHT, DARK })) for (const back of ['paper', 'card', 'tint'] as const) for (const ink of ['ink', 'soft', 'accent'] as const) assert.ok(contrast(c[back], c[ink]) >= 4.5, `${name} ${ink} on ${back} ${contrast(c[back], c[ink]).toFixed(2)}`);
+  for (const c of [LIGHT, DARK]) for (const ink of ['ink', 'accent'] as const) assert.ok(contrast(c.chosen, c[ink]) >= 4.4, `chosen ${ink} ${contrast(c.chosen, c[ink]).toFixed(2)}`);
 });
 test('ten verses in a row have ten different backgrounds', () => {
   for (let p = 0; p < 50; p++) assert.equal(new Set(Array.from({ length: 10 }, (_, i) => sceneAt(p + i))).size, 10);
+  for (let p = 0; p < 50; p++) { const night = Array.from({ length: 6 }, (_, i) => sceneAt(p + i, true)); assert.equal(new Set(night).size, 6); assert.ok(night.every(s => s.ink === '#FFF9EE')); }
 });
 test('quotation marks are closed on a card', () => {
   assert.equal(closeQuotes('He said, “Go'), 'He said, “Go”');
@@ -77,6 +82,10 @@ test('place and saved verses survive a restart and are independent of the Bible 
   assert.equal(readLastChapter(db), undefined);
   await writeLastChapter(db, 43003);
   assert.equal(readLastChapter(db), 43003);
+  assert.equal(readSetting(db, 'size', 5, 1), 1);
+  await writeSetting(db, 'size', 4); await writeSetting(db, 'look', 2);
+  assert.equal(readSetting(db, 'size', 5, 1), 4); assert.equal(readSetting(db, 'look', 3, 0), 2);
+  assert.equal(readSetting(db, 'size', 3, 1), 1);
 });
 
 const app = expo(bible), books = readBooks(app);
@@ -104,4 +113,16 @@ test('every chapter can be read', () => {
   let verses = 0, headings = 0;
   for (const b of books) for (let c = 1; c <= b.chapters; c++) { const lines = readChapter(app, b.id, c); assert.ok(lines.length); assert.equal(lines[0].id % 1000, 1); verses += lines.length; headings += lines.filter(l => l.heading).length; }
   assert.equal(verses, 31102); assert.equal(headings, 116);
+});
+test('a released page goes one page at most and never shoots past it', () => {
+  const H = 780, go = (offset: number, speed: number, from = 5, pages = 100) => release(from, offset * H, speed, H, pages);
+  assert.equal(go(5.1, 900).page, 6); assert.equal(go(4.9, -900).page, 4); assert.equal(go(5.1, 0).page, 5); assert.equal(go(5.5, 0).page, 6); assert.equal(go(4.5, 100).page, 4);
+  assert.equal(go(5.6, 9000).page, 6); assert.equal(go(5.3, -900).page, 4); assert.equal(go(0.1, -900, 0).page, 0); assert.equal(go(99, 900, 99).page, 99);
+  assert.equal(go(4.8, 3000, 5).page, 6); // the next flick before the last page has come to rest
+  for (const [offset, speed] of [[5.05, 300], [5.1, 2000], [5.3, 6000], [5.9, 9000], [5.2, 0]]) {
+    const { page, velocity } = go(offset, speed), end = page * H;
+    let y = offset * H, v = velocity, t = 0, last = Math.abs(end - y);
+    for (; t < 2 && last > 0.5; t += 0.001) { v += (SPRING.stiffness * (end - y) - SPRING.damping * v) * 0.001; y += v * 0.001; assert.ok(Math.abs(end - y) <= last + 0.01, `${offset} ${speed}: moves away`); assert.ok((end - y) * (end - offset * H) >= -0.5, 'shoots past'); last = Math.abs(end - y); }
+    assert.ok(t > 0.1 && t < 0.75, `${offset} ${speed}: ${t.toFixed(2)} s`);
+  }
 });

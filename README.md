@@ -2,7 +2,7 @@
 
 Swipe through Bible verses, one per screen. Free, without ads, accounts or tracking. The whole Bible is in the app, so it works offline.
 
-**State: prototype.** Works: swiping, all 66 books by chapter, search in the whole Bible (words or a place like `John 3:16`), saving and sharing verses, the list of saved verses, continuing where you stopped. Not there yet: settings (text size, dark mode).
+**State: prototype.** Works: swiping, all 66 books by chapter, search in the whole Bible (words or a place like `John 3:16`), saving and sharing verses, the list of saved verses, continuing where you stopped, text size, light and dark mode.
 
 ## Try it on an Android phone
 1. Install **Expo Go** from the Play Store. Phone and computer must be in the same Wi-Fi.

@@ -6,12 +6,12 @@ import { findPlace, toSearch } from '../../db/query';
 import { useApp } from '../../state';
 import { openChapter, openVerse } from '../../ui/open';
 import { Hint, IconButton, Page } from '../../ui/parts';
-import { accent, bold, card, ink, line, serif, soft, tint } from '../../ui/theme';
+import { bold, serif } from '../../ui/theme';
 
 type Found = Awaited<ReturnType<typeof search>> & { query: string };
 
 export default function Search() {
-  const { bible, books, nameOf } = useApp();
+  const { bible, books, nameOf, dark, colors: { accent, card, ink, line, soft, tint } } = useApp();
   const [text, setText] = useState(''), [found, setFound] = useState<Found>();
   const place = useMemo(() => findPlace(text, books), [text, books]), query = toSearch(text);
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function Search() {
     <Page title="Search">
       <View style={{ marginHorizontal: 20, marginBottom: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: card, borderWidth: 1, borderColor: line, borderRadius: 14, paddingLeft: 14 }}>
         <Ionicons name="search" size={20} color={soft} />
-        <TextInput value={text} onChangeText={setText} placeholder="Words, or a place like John 3:16" placeholderTextColor={soft} accessibilityLabel="Search the Bible" autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={100} style={{ flex: 1, minHeight: 50, paddingHorizontal: 10, fontFamily: serif, fontSize: 17, color: ink }} />
+        <TextInput value={text} onChangeText={setText} placeholder="Words, or a place like John 3:16" placeholderTextColor={soft} accessibilityLabel="Search the Bible" autoCorrect={false} autoCapitalize="none" returnKeyType="search" keyboardAppearance={dark ? 'dark' : 'light'} maxLength={100} style={{ flex: 1, minHeight: 50, paddingHorizontal: 10, fontFamily: serif, fontSize: 17, color: ink }} />
         {text !== '' && <IconButton icon="close" label="Clear search" color={soft} onPress={() => setText('')} />}
       </View>
       <FlatList
@@ -60,8 +60,9 @@ export default function Search() {
 }
 
 function Marked({ text }: { text: string }) {
+  const { scale, colors: { ink, tint } } = useApp();
   return (
-    <Text style={{ fontFamily: serif, fontSize: 17, lineHeight: 26, color: ink }}>
+    <Text style={{ fontFamily: serif, fontSize: 17 * scale, lineHeight: 26 * scale, color: ink }}>
       {text.split(OPEN).map((part, i) => {
         if (i === 0) return part;
         const [word, rest] = part.split(CLOSE);

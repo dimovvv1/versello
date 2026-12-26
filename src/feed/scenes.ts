@@ -14,5 +14,6 @@ export const SCENES: Scene[] = [
   { sky: ['#E9E6C9', '#D5D8A9', '#BBC48C'], sun: '#FFFCEB', hills: ['#94A267', '#6E7F49', '#48572F'], ...dark }, // olive grove
   { sky: ['#3B2A20', '#5E412C', '#7D5735'], sun: '#FFCB7D', hills: ['#523825', '#38261A', '#20150F'], ...light }, // desert night
 ];
-/** Dark and light ones mixed. Ten places in a row show ten different landscapes. */
-export const sceneAt = (place: number) => SCENES[(place * 7) % SCENES.length];
+const NIGHT = SCENES.filter(s => s.ink === light.ink);
+/** Dark and light ones mixed, in dark mode only dark ones. Never two alike before all were shown. */
+export const sceneAt = (place: number, night = false) => (night ? NIGHT[(place * 5) % NIGHT.length] : SCENES[(place * 7) % SCENES.length]);

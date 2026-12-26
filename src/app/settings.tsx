@@ -1,0 +1,53 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { readText } from '../db/bible';
+import { useApp } from '../state';
+import { IconButton } from '../ui/parts';
+import { bold, LOOKS, serif, SIZES } from '../ui/theme';
+
+const SAMPLE = 19_023_001, SIZE_NAMES = ['Small', 'Normal', 'Large', 'Larger', 'Largest'], LOOK_NAMES = { system: 'Like phone', light: 'Light', dark: 'Dark' };
+
+export default function Settings() {
+  const { bible, look, setLook, size, scale, setSize, colors: { accent, card, ink, line, paper, soft, tint } } = useApp(), inset = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: paper, paddingTop: inset.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: line }}>
+        <IconButton icon="arrow-back" label="Back" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontFamily: bold, fontSize: 19, color: ink }}>Settings</Text>
+        <View style={{ width: 48 }} />
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: inset.bottom + 32, gap: 32, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
+        <Part title="Text size">
+          <View style={{ backgroundColor: card, borderWidth: 1, borderColor: line, borderRadius: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', padding: 6, borderBottomWidth: 1, borderBottomColor: line }}>
+              <IconButton icon="remove" label="Smaller text" disabled={size === 0} onPress={() => setSize(size - 1)} />
+              <Text accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center', fontFamily: bold, fontSize: 16, color: ink }}>{SIZE_NAMES[size]}</Text>
+              <IconButton icon="add" label="Larger text" disabled={size === SIZES.length - 1} onPress={() => setSize(size + 1)} />
+            </View>
+            <Text style={{ padding: 16, fontFamily: serif, fontSize: 19 * scale, lineHeight: 30 * scale, color: ink }}>{readText(bible, SAMPLE, SAMPLE)}</Text>
+          </View>
+          <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>On the swipe page long verses stay smaller, so they fit on the screen.</Text>
+        </Part>
+        <Part title="Look">
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+            {LOOKS.map(l => (
+              <Pressable key={l} onPress={() => setLook(l)} accessibilityRole="radio" accessibilityState={{ checked: look === l }} style={{ flex: 1, minHeight: 52, paddingHorizontal: 4, borderRadius: 14, borderWidth: look === l ? 2 : 1, borderColor: look === l ? accent : line, backgroundColor: look === l ? tint : card, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: look === l ? bold : serif, fontSize: 15, color: look === l ? accent : ink, textAlign: 'center' }}>{LOOK_NAMES[l]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Part>
+        <Part title="About">
+          <Text style={{ fontFamily: serif, fontSize: 15, lineHeight: 23, color: soft }}>Bible Scroll {Constants.expoConfig?.version}. Free, without ads, accounts or tracking. Everything works without internet.{'\n\n'}Bible text: Berean Standard Bible, public domain.</Text>
+        </Part>
+      </ScrollView>
+    </View>
+  );
+}
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  const { colors: { ink } } = useApp();
+  return <View style={{ gap: 12 }}><Text accessibilityRole="header" style={{ fontFamily: bold, fontSize: 18, color: ink }}>{title}</Text>{children}</View>;
+}
