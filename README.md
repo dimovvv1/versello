@@ -2,7 +2,7 @@
 
 Swipe through Bible verses, one per screen. Free, without ads, accounts or tracking. The whole Bible is in the app, so it works offline.
 
-**State: prototype.** Works: swiping, all 66 books by chapter, search in the whole Bible (words or a place like `John 3:16`), saving and sharing verses, the list of saved verses, continuing where you stopped, text size, light, dark and black (AMOLED) look, three kinds of backgrounds (Bible stories, pixel art, landscapes).
+**State: prototype.** Works: swiping, all 66 books by chapter, scrolling through the whole Bible in order, search in the whole Bible (words or a place like `John 3:16`), saving and sharing verses, the list of saved verses, continuing where you stopped, text size, light, dark and black (AMOLED) look, three kinds of backgrounds (Bible stories, pixel art, landscapes).
 
 ## Try it on an Android phone
 1. Install **Expo Go** from the Play Store. Phone and computer must be in the same Wi-Fi.
@@ -17,6 +17,7 @@ If the phone finds nothing, a firewall or the Wi-Fi blocks the connection.
 | `./build-apk.sh` | Builds the app file for Android phones into `build/` |
 | `npm run bible` | Downloads the text again and rebuilds the database |
 | `.tools/art/bin/python -B tools/art/make.py` | Draws the backgrounds again (Python with numpy and pillow) |
+| `.tools/art/bin/python -B tools/art/icons.py crownring` | Draws all icon drafts and puts the one named `crownring` into the app |
 | `node tools/review-feed.mts --all` | Prints every verse of the feed, without `--all` only doubtful ones |
 
 - `data/feed.txt`: which verses appear. Edit it, then run `npm run bible -- --offline`.

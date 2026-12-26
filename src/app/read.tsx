@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readChapter } from '../db/bible';
 import { writeLastChapter } from '../db/user';
 import { useApp } from '../state';
+import { openScroll } from '../ui/open';
 import { IconButton } from '../ui/parts';
 import { bold, serif } from '../ui/theme';
 
@@ -31,6 +32,7 @@ export default function Read() {
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: line }}>
         <IconButton icon="arrow-back" label="Back" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.replace('/bible'))} />
         <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: bold, fontSize: 19, color: ink }}>{book.name} {chapter}</Text>
+        <IconButton icon="albums-outline" label="Scroll from here" color={ink} onPress={() => openScroll(book.id * 1_000_000 + chapter * 1000 + ((chosen ?? 0) % 1000 || first || 1))} />
         <IconButton icon="text" label="Text size and look" color={ink} onPress={() => router.push('/settings')} />
       </View>
       <ScrollView key={`${book.id}-${chapter}-${first}`} ref={scroll} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 40, width: '100%', maxWidth: 680, alignSelf: 'center' }}>

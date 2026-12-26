@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { closeQuotes, fit, LINE, SMALLEST, textArea } from '../src/feed/fit.ts';
-import { release, speedOf, SPRING } from '../src/feed/pager.ts';
+import { closeQuotes, fit, LINE, textArea } from '../src/feed/fit.ts';
+import { AHEAD, BEHIND, release, speedOf, SPRING, windowAt } from '../src/feed/pager.ts';
 import { BLACK, DARK, LIGHT } from '../src/ui/theme.ts';
 import { BLACKOUT, sceneAt, SCENES } from '../src/feed/scenes.ts';
-import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor } from '../src/feed/choose.ts';
+import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor, storyOfChapter } from '../src/feed/choose.ts';
 import { createOrder } from '../src/feed/shuffle.ts';
 import { findPlace, toSearch } from '../src/db/query.ts';
-import { prepareUser, readLastChapter, readPlace, readSaved, readSetting, savedKey, setSaved, writeLastChapter, writePosition, writeSetting } from '../src/db/user.ts';
-import { CLOSE, MOST, OPEN, readBooks, readChapter, readFeed, readText, search } from '../src/db/bible.ts';
+import { prepareUser, readLastChapter, readPlace, readSaved, readScroll, readSetting, savedKey, setSaved, writeLastChapter, writePosition, writeScroll, writeSetting } from '../src/db/user.ts';
+import { CLOSE, createPages, MOST, OPEN, readBooks, readChapter, readFeed, readText, search } from '../src/db/bible.ts';
 import { font } from '../tools/font.mts';
 
 /** Gives Node's own SQLite the few functions of expo-sqlite that the app uses. */
@@ -51,7 +51,7 @@ test('every verse of the feed fits on small and large phones, also with large te
     const area = textArea(width, height, top), room = area.height, size = fit(v.text, area.width, room, scale);
     const used = lora.lines(v.text, size, area.width) * Math.round(size * LINE);
     if (used > room + size * 0.5) tight.push(`${v.reference} on ${width}x${height}, size ${size}: ${used} of ${Math.round(room)}`);
-    assert.ok(size >= SMALLEST);
+    assert.ok(size >= (width < 360 ? 14 : 16), `${v.reference} on ${width}x${height}: size ${size}`);
   }
   assert.deepEqual(tight, []);
 });
@@ -70,6 +70,7 @@ test('the pictures suit the verses, never repeat soon and stay the same when goi
   const text = (id: number) => feed.find(v => v.first === id)!.text, order = createOrder(feed.length, 7), at = (p: number) => feed[order(p)].text;
   assert.ok(storiesFor(text(19023001)).includes('flock')); assert.ok(storiesFor(text(19119105)).includes('lamp')); assert.ok(storiesFor(text(43003016)).includes('cross'));
   assert.deepEqual(storiesFor('The warden parked his car'), []);
+  for (const [verse, name] of [[1007001, 'ark'], [2014021, 'sea'], [32001017, 'whale'], [42002007, 'star'], [43019018, 'cross'], [43020001, 'tomb'], [1001001, undefined], [43003016, undefined]] as const) assert.equal(storyOfChapter(verse), name);
   const story = createChooser(at), list = Array.from({ length: 2400 }, (_, p) => story(p)), again = createChooser(at);
   for (let p = 2399; p >= 0; p -= 7) assert.equal(again(p), list[p]);
   list.forEach((s, p) => { for (let d = 1; d <= 3; d++) if (p >= d) assert.notEqual(s, list[p - d], `place ${p}`); });
@@ -103,6 +104,7 @@ test('place and saved verses survive a restart and are independent of the Bible 
   assert.equal(readLastChapter(db), undefined);
   await writeLastChapter(db, 43003);
   assert.equal(readLastChapter(db), 43003);
+  assert.equal(readScroll(db), undefined); await writeScroll(db, 1003004); assert.equal(readScroll(db), 1003004); assert.equal(readPlace(db).position, 712);
   assert.equal(readSetting(db, 'size', 5, 1), 1);
   await writeSetting(db, 'size', 4); await writeSetting(db, 'look', 2);
   assert.equal(readSetting(db, 'size', 5, 1), 4); assert.equal(readSetting(db, 'look', 3, 0), 2); assert.equal(readSetting(db, 'back', 3, 0), 0);
@@ -155,4 +157,26 @@ test('no verse of the feed is said twice in the same words', () => {
   for (const v of feed) { const words = v.text.toLowerCase().replace(/[^\p{L} ]/gu, ''); if (said.has(words)) twice.push(`${said.get(words)} = ${v.reference}`); said.set(words, v.reference); }
   assert.deepEqual(twice, []);
   assert.ok(feed.length > 2000);
+});
+
+test('scrolling goes through the whole Bible in order and every verse fits', () => {
+  const pages = createPages(app, books), all = Array.from({ length: pages.total }, (_, p) => pages.verseAt(p));
+  assert.equal(pages.total, 31102 - 16);
+  all.forEach((v, p) => { assert.ok(v.text.length > 0, v.reference); if (p) assert.ok(v.first > all[p - 1].first); });
+  assert.equal(all[0].reference, 'Genesis 1:1'); assert.equal(all.at(-1)!.reference, 'Revelation 22:21');
+  assert.equal(pages.verseAt(5), all[5]);
+  const at = (id: number) => pages.verseAt(pages.placeOf(id));
+  for (const id of [1001001, 19023001, 43003016, 66022021]) assert.equal(at(id).first, id);
+  assert.match(at(19023001).text, /^A Psalm of David\. The LORD is my shepherd/);
+  assert.equal(at(40017021).reference, 'Matthew 17:22'); assert.equal(at(1).first, 1001001); assert.equal(at(99999999).first, 66022021);
+  const lora = font('node_modules/@expo-google-fonts/lora/500Medium/Lora_500Medium.ttf'), long = all.toSorted((a, b) => b.text.length - a.text.length).slice(0, 400), tight: string[] = [];
+  for (const [width, height, top] of [[320, 568, 24], [360, 640, 24], [393, 852, 40], [412, 915, 40]]) for (const scale of [1, 2]) for (const v of long) {
+    const area = textArea(width, height, top + 36), size = fit(v.text, area.width, area.height, scale), used = lora.lines(v.text, size, area.width) * Math.round(size * LINE);
+    if (used > area.height + size * 0.5) tight.push(`${v.reference} on ${width}x${height}: ${used} of ${Math.round(area.height)}`);
+  }
+  assert.deepEqual(tight, []);
+});
+test('the list of places never runs out while there are verses', () => {
+  assert.deepEqual(windowAt(0, 31086), { first: 0, end: AHEAD }); assert.deepEqual(windowAt(31085, 31086), { first: 31085 - BEHIND, end: 31086 });
+  for (let place = 31085, steps = 0; place > 0; steps++) { const w = windowAt(place, 31086); assert.ok(w.first < place && w.end > place && steps < 400); place = w.first; }
 });

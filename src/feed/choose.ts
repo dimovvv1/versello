@@ -45,6 +45,15 @@ export function createChooser(textAt: (place: number) => string) {
     return known.get(place)!;
   };
 }
+/** Chapters that tell one of the stories, as book * 1000 + chapter, from and to. Scrolling through them in order, their picture stays. */
+const TOLD: [Story, number, number][] = [
+  ['ark', 1006, 1009], ['tent', 1012, 1013], ['tent', 1015, 1015], ['tent', 1018, 1018], ['bush', 2003, 2003], ['sea', 2014, 2015], ['wheat', 8002, 8002], ['flock', 19023, 19023], ['flock', 26034, 26034], ['whale', 32001, 32002],
+  ['star', 40001, 40002], ['cross', 40027, 40027], ['tomb', 40028, 40028], ['cross', 41015, 41015], ['tomb', 41016, 41016], ['star', 42002, 42002], ['cross', 42023, 42023], ['tomb', 42024, 42024], ['flock', 43010, 43010], ['cross', 43019, 43019], ['tomb', 43020, 43020],
+];
+export function storyOfChapter(verse: number) {
+  const chapter = Math.floor(verse / 1000);
+  return TOLD.find(([, from, to]) => from <= chapter && chapter <= to)?.[0];
+}
 export function pictureOf(back: 'story' | 'pixel', story: Story, mood: Mood) {
   const look = mood === 'black' ? 'black' : mood === 'all' && BY_DAY.includes(story) ? 'day' : 'night';
   return { key: `${back}-${story}-${look}`, bright: look === 'day' };

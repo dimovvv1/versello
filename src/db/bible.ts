@@ -18,6 +18,28 @@ export function readFeed(bible: SQLiteDatabase): Verse[] {
   return feed;
 }
 
+/** The whole Bible as pages, one verse each, without the numbers this translation leaves out. Texts are read chapter by chapter. */
+export function createPages(bible: SQLiteDatabase, books: Book[]) {
+  const ids = bible.getFirstSync<{ ids: string }>('SELECT group_concat(id) AS ids FROM (SELECT id FROM verses WHERE text IS NOT NULL ORDER BY id)')!.ids.split(',').map(Number);
+  const chapters = new Map<number, Map<number, Verse>>();
+  const verseAt = (place: number) => {
+    const id = ids[place], key = Math.floor(id / 1000), name = books[Math.floor(id / 1_000_000) - 1].name;
+    let chapter = chapters.get(key);
+    if (!chapter) {
+      chapter = new Map(readChapter(bible, Math.floor(key / 1000), key % 1000).flatMap(l => (l.text === null ? [] : [[l.id, { first: l.id, last: l.id, text: closeQuotes(l.heading ? `${l.heading} ${l.text}` : l.text), reference: reference(name, l.id, l.id) }] as const])));
+      chapters.set(key, chapter);
+    }
+    return chapter.get(id)!;
+  };
+  /** The place of a verse. If it is left out, the next one. */
+  const placeOf = (id: number) => {
+    let low = 0, high = ids.length - 1;
+    while (low < high) { const middle = (low + high) >> 1; if (ids[middle] < id) low = middle + 1; else high = middle; }
+    return low;
+  };
+  return { total: ids.length, verseAt, placeOf };
+}
+
 export function reference(book: string, first: number, last: number) {
   const chapter = Math.floor(first / 1000) % 1000, from = first % 1000, to = last % 1000;
   return `${book} ${chapter}:${from}${to > from ? '–' + to : ''}`;

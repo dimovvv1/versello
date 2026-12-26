@@ -1,6 +1,6 @@
 import { LETTERS } from './letters.ts';
 
-export const LARGEST = 34, SMALLEST = 16, LINE = 1.42;
+export const LARGEST = 34, SMALLEST = 13, LINE = 1.42;
 
 /** Unknown letters count as wide. The small reserve covers rounding on the phone. */
 function widthOf(word: string) {

@@ -25,3 +25,8 @@ export function release(from: number, offset: number, speed: number, height: num
   const limit = Math.abs(way) * PACE * 0.9, velocity = speed * way > 0 ? Math.sign(way) * Math.min(Math.abs(speed), limit) : 0;
   return { page, velocity };
 }
+
+/** How many places the list knows about at once, before and after the current one. */
+export const BEHIND = 1000, AHEAD = 2000;
+/** `end` is the first place after the window. */
+export const windowAt = (place: number, total: number) => ({ first: Math.max(0, place - BEHIND), end: Math.min(total, place + AHEAD) });

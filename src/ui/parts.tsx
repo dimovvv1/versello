@@ -6,12 +6,13 @@ import { router } from 'expo-router';
 import { useApp } from '../state';
 import { bold, serif } from './theme';
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   const { top } = useSafeAreaInsets(), { colors: { ink, paper, soft } } = useApp();
   return (
     <View style={{ flex: 1, backgroundColor: paper, paddingTop: top + 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingBottom: 6 }}>
         <Text accessibilityRole="header" style={{ flex: 1, fontFamily: bold, fontSize: 28, color: ink }}>{title}</Text>
+        {action}
         <IconButton icon="settings-outline" label="Settings" color={soft} onPress={() => router.push('/settings')} />
       </View>
       {children}

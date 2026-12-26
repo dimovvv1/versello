@@ -20,6 +20,7 @@ BEND_X, BEND_Y, GAPS = noise(34, 1), noise(34, 2), noise(150, 3)
 ROWS, COLS = np.mgrid[0:H, 0:W]
 
 class Print:
+    BEND, HOLES = .7, .775          # how far edges wander, how much ink holds
     def __init__(self, sky, dim=1.0):
         self.sky, self.dim, self.r = sky, dim, random.Random(4)
         self.im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); self.d = ImageDraw.Draw(self.im)
@@ -72,9 +73,9 @@ class Print:
         self.blob([T(9, 13), T(13, 14.4), T(16.4, 11), T(17.4, 7), T(15, 5), T(12, 7), T(9.6, 9.6)], 'ink'); self.blob([T(9.8, 12.8), T(7, 12.2), T(6.2, 10.2), T(8.6, 10.2)], 'ink'); self.oval(*T(13.6, 10.8), .45, .45, 'cream', n=6)
         for a, b in ((-5, 9), (0, 11), (3, 6), (-3, 5)): self.brush([(*T(a - 1.4, b), .2), (*T(a, b - .9), .6), (*T(a + 1.4, b), .2)], 'sand')
     def finish(self):
-        a = np.asarray(self.im); reach = U * .7
+        a = np.asarray(self.im); reach = U * self.BEND
         y = np.clip(ROWS + ((BEND_Y - .5) * 2 * reach).astype(int), 0, H - 1); x = np.clip(COLS + ((BEND_X - .5) * 2 * reach).astype(int), 0, W - 1)
-        a = a[y, x]; ink = (a[..., 3] > 0) & (GAPS < .775)
+        a = a[y, x]; ink = (a[..., 3] > 0) & (GAPS < self.HOLES)
         out = np.where(ink[..., None], a[..., :3], np.array(rgb(self.sky), np.uint8)).astype(np.uint8)
         return Image.fromarray(out).resize((W // 2, H // 2), Image.BOX)
 

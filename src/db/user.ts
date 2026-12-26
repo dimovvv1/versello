@@ -23,6 +23,10 @@ export const writePosition = (db: SQLiteDatabase, position: number) => write(db,
 export const readLastChapter = (db: SQLiteDatabase) => read(db, 'chapter');
 export const writeLastChapter = (db: SQLiteDatabase, chapter: number) => write(db, 'chapter', chapter);
 
+/** The verse at which scrolling through the whole Bible stopped. A verse number, so it fits every Bible file. */
+export const readScroll = (db: SQLiteDatabase) => read(db, 'scroll');
+export const writeScroll = (db: SQLiteDatabase, verse: number) => write(db, 'scroll', verse);
+
 /** Settings are small numbers. A missing or strange one becomes the default. */
 export function readSetting(db: SQLiteDatabase, key: 'size' | 'look' | 'back', choices: number, normal: number) {
   const value = read(db, key);
