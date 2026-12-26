@@ -2,6 +2,8 @@
 export type Scene = { sky: [string, string, string]; sun: string; hills: [string, string, string]; ink: string; soft: string };
 
 const light = { ink: '#FFF9EE', soft: '#FFF1DA' }, dark = { ink: '#22281F', soft: '#33392C' };
+/** Text colours, also for the pictures. tools/art/make.py checks them there. */
+export const INKS = { light, dark };
 export const SCENES: Scene[] = [
   { sky: ['#14213D', '#27406B', '#3D5C86'], sun: '#F3E3B8', hills: ['#22385C', '#182A48', '#0E1A30'], ...light }, // moonlight
   { sky: ['#F6E7CE', '#F3D3A6', '#EDB987'], sun: '#FFF6DF', hills: ['#C98F62', '#A06A46', '#6F4630'], ...dark }, // wheat at noon

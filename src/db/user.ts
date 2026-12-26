@@ -24,11 +24,11 @@ export const readLastChapter = (db: SQLiteDatabase) => read(db, 'chapter');
 export const writeLastChapter = (db: SQLiteDatabase, chapter: number) => write(db, 'chapter', chapter);
 
 /** Settings are small numbers. A missing or strange one becomes the default. */
-export function readSetting(db: SQLiteDatabase, key: 'size' | 'look', choices: number, normal: number) {
+export function readSetting(db: SQLiteDatabase, key: 'size' | 'look' | 'back', choices: number, normal: number) {
   const value = read(db, key);
   return value !== undefined && Number.isInteger(value) && value >= 0 && value < choices ? value : normal;
 }
-export const writeSetting = (db: SQLiteDatabase, key: 'size' | 'look', value: number) => write(db, key, value);
+export const writeSetting = (db: SQLiteDatabase, key: 'size' | 'look' | 'back', value: number) => write(db, key, value);
 
 export type Range = { first: number; last: number };
 export const savedKey = (v: Range) => `${v.first}-${v.last}`;

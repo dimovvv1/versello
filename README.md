@@ -2,7 +2,7 @@
 
 Swipe through Bible verses, one per screen. Free, without ads, accounts or tracking. The whole Bible is in the app, so it works offline.
 
-**State: prototype.** Works: swiping, all 66 books by chapter, search in the whole Bible (words or a place like `John 3:16`), saving and sharing verses, the list of saved verses, continuing where you stopped, text size, light, dark and black (AMOLED) look.
+**State: prototype.** Works: swiping, all 66 books by chapter, search in the whole Bible (words or a place like `John 3:16`), saving and sharing verses, the list of saved verses, continuing where you stopped, text size, light, dark and black (AMOLED) look, three kinds of backgrounds (Bible stories, pixel art, landscapes).
 
 ## Try it on an Android phone
 1. Install **Expo Go** from the Play Store. Phone and computer must be in the same Wi-Fi.
@@ -16,11 +16,13 @@ If the phone finds nothing, a firewall or the Wi-Fi blocks the connection.
 | `npm run check` | Types and tests |
 | `./build-apk.sh` | Builds the app file for Android phones into `build/` |
 | `npm run bible` | Downloads the text again and rebuilds the database |
+| `.tools/art/bin/python -B tools/art/make.py` | Draws the backgrounds again (Python with numpy and pillow) |
 | `node tools/review-feed.mts --all` | Prints every verse of the feed, without `--all` only doubtful ones |
 
 - `data/feed.txt`: which verses appear. Edit it, then run `npm run bible -- --offline`.
+- `src/feed/choose.ts`: which words of a verse call which picture. `tools/art/`: the drawings.
 - `src/app/`: the screens. `src/feed/`: the swipe page. `src/db/`: Bible and saved verses, in two separate files.
 
 ## Sources
 - Bible text: [Berean Standard Bible](https://berean.bible/terms.htm), public domain.
-- Font: Lora, SIL Open Font License. Icons: Ionicons, MIT. Backgrounds are drawn by the app.
+- Font: Lora, SIL Open Font License. Icons: Ionicons, MIT. Backgrounds: made for this app by the scripts in `tools/art/`.

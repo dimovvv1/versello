@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { closeQuotes, fit, LINE, SMALLEST, textArea } from '../src/feed/fit.ts';
 import { release, speedOf, SPRING } from '../src/feed/pager.ts';
 import { BLACK, DARK, LIGHT } from '../src/ui/theme.ts';
 import { BLACKOUT, sceneAt, SCENES } from '../src/feed/scenes.ts';
+import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor } from '../src/feed/choose.ts';
 import { createOrder } from '../src/feed/shuffle.ts';
 import { findPlace, toSearch } from '../src/db/query.ts';
 import { prepareUser, readLastChapter, readPlace, readSaved, readSetting, savedKey, setSaved, writeLastChapter, writePosition, writeSetting } from '../src/db/user.ts';
@@ -65,6 +66,26 @@ test('ten verses in a row have ten different backgrounds', () => {
   for (let p = 0; p < 50; p++) assert.equal(new Set(Array.from({ length: 10 }, (_, i) => sceneAt(p + i))).size, 10);
   for (const mood of ['dark', 'black'] as const) for (let p = 0; p < 50; p++) { const night = Array.from({ length: 6 }, (_, i) => sceneAt(p + i, mood)); assert.equal(new Set(night).size, 6); assert.ok(night.every(s => s.ink === '#FFF9EE')); }
 });
+test('the pictures suit the verses, never repeat soon and stay the same when going back', () => {
+  const text = (id: number) => feed.find(v => v.first === id)!.text, order = createOrder(feed.length, 7), at = (p: number) => feed[order(p)].text;
+  assert.ok(storiesFor(text(19023001)).includes('flock')); assert.ok(storiesFor(text(19119105)).includes('lamp')); assert.ok(storiesFor(text(43003016)).includes('cross'));
+  assert.deepEqual(storiesFor('The warden parked his car'), []);
+  const story = createChooser(at), list = Array.from({ length: 2400 }, (_, p) => story(p)), again = createChooser(at);
+  for (let p = 2399; p >= 0; p -= 7) assert.equal(again(p), list[p]);
+  list.forEach((s, p) => { for (let d = 1; d <= 3; d++) if (p >= d) assert.notEqual(s, list[p - d], `place ${p}`); });
+  for (const n of NAMES) { const share = list.filter(s => s === n).length / 2400; assert.ok(share > 0.03 && share < 0.16, `${n} ${share}`); }
+  const could = list.filter((_, p) => storiesFor(at(p)).length).length, suits = list.filter((s, p) => storiesFor(at(p)).includes(s)).length;
+
+  assert.ok(suits / 2400 > 0.75, `${suits} of ${could} suit`);
+});
+test('every picture is in the app and listed', () => {
+  const listed = readFileSync('src/feed/pictures.ts', 'utf8'), used = new Set<string>();
+  for (const back of BACKS) if (back !== 'hills') for (const n of NAMES) for (const mood of ['all', 'dark', 'black'] as const) { const { key } = pictureOf(back, n, mood); used.add(`${key}.webp`); assert.ok(existsSync(`assets/backgrounds/${key}.webp`), key); assert.ok(listed.includes(`'${key}'`), key); }
+  assert.deepEqual(readdirSync('assets/backgrounds').sort(), [...used].sort());
+});
+test('verses stay above the figures on every screen', () => {
+  for (const [w, h] of [[320, 490], [360, 560], [393, 780], [412, 840], [800, 1200]]) { const top = h + sink(w, h) - (w * 73) / 120; assert.ok(top >= h * 0.685 - 1, `${w}x${h}`); assert.ok(sink(w, h) < w * 0.2); }
+});
 test('quotation marks are closed on a card', () => {
   assert.equal(closeQuotes('He said, “Go'), 'He said, “Go”');
   assert.equal(closeQuotes('go.”'), '“go.”');
@@ -84,7 +105,7 @@ test('place and saved verses survive a restart and are independent of the Bible 
   assert.equal(readLastChapter(db), 43003);
   assert.equal(readSetting(db, 'size', 5, 1), 1);
   await writeSetting(db, 'size', 4); await writeSetting(db, 'look', 2);
-  assert.equal(readSetting(db, 'size', 5, 1), 4); assert.equal(readSetting(db, 'look', 3, 0), 2);
+  assert.equal(readSetting(db, 'size', 5, 1), 4); assert.equal(readSetting(db, 'look', 3, 0), 2); assert.equal(readSetting(db, 'back', 3, 0), 0);
   assert.equal(readSetting(db, 'size', 3, 1), 1);
 });
 

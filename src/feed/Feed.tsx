@@ -7,6 +7,7 @@ import { readPlace, savedKey, writePosition } from '../db/user';
 import { useApp } from '../state';
 import { openVerse } from '../ui/open';
 import { Card } from './Card';
+import { createChooser } from './choose';
 import { release, speedOf, SPRING } from './pager';
 import { createOrder } from './shuffle';
 
@@ -16,12 +17,13 @@ const BEHIND = 200, AHEAD = 2000;
 const OWN = Platform.OS === 'android';
 
 export function Feed() {
-  const { bible, user, keys, save, share, dark, look, scale } = useApp(), mood = look === 'black' ? 'black' : dark ? 'dark' : 'all';
+  const { bible, user, keys, save, share, dark, look, back, scale } = useApp(), mood = look === 'black' ? 'black' : dark ? 'dark' : 'all';
   const { fontScale } = useWindowDimensions(), inset = useSafeAreaInsets();
   const [page, setPage] = useState<{ width: number; height: number }>();
-  const { verses, order, start, first } = useMemo(() => {
+  const { verses, order, start, first, storyAt } = useMemo(() => {
     const verses = readFeed(bible), place = readPlace(user);
-    return { verses, order: createOrder(verses.length, place.seed), start: place.position, first: Math.max(0, place.position - BEHIND) };
+    const order = createOrder(verses.length, place.seed);
+    return { verses, order, storyAt: createChooser(p => verses[order(p)].text), start: place.position, first: Math.max(0, place.position - BEHIND) };
   }, [bible, user]);
   const [places, setPlaces] = useState(() => Array.from({ length: start - first + AHEAD }, (_, i) => first + i));
 
@@ -66,11 +68,11 @@ export function Feed() {
           ref={list}
           key={`${page.width}x${page.height}`}
           data={places}
-          extraData={[keys, mood, scale]}
+          extraData={[keys, mood, back, scale]}
           keyExtractor={String}
           renderItem={({ item }) => {
             const verse = verses[order(item)];
-            return <Card verse={verse} place={item} mood={mood} width={page.width} height={page.height} top={inset.top} bottom={inset.bottom} scale={fontScale * scale} saved={keys.has(savedKey(verse))} onSave={save} onShare={share} onOpen={openVerse} />;
+            return <Card verse={verse} place={item} back={back} story={storyAt(item)} mood={mood} width={page.width} height={page.height} top={inset.top} bottom={inset.bottom} scale={fontScale * scale} saved={keys.has(savedKey(verse))} onSave={save} onShare={share} onOpen={openVerse} />;
           }}
           getItemLayout={(_, index) => ({ length: page.height, offset: page.height * index, index })}
           initialScrollIndex={here.current - first}

@@ -1,0 +1,40 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
+import { Image, View } from 'react-native';
+import { pictureOf, sink, type Back, type Story } from './choose';
+import { PICTURES } from './pictures';
+import { INKS, sceneAt, type Mood } from './scenes';
+
+type Props = { back: Back; story: Story; place: number; mood: Mood; width: number; height: number; children?: ReactNode };
+
+export function inkOf({ back, story, place, mood }: Pick<Props, 'back' | 'story' | 'place' | 'mood'>) {
+  return back === 'hills' ? sceneAt(place, mood) : INKS[pictureOf(back, story, mood).bright ? 'dark' : 'light'];
+}
+/** What lies behind a verse: a picture from the Bible or a landscape. */
+export function Backdrop({ back, story, place, mood, width, height, children }: Props) {
+  if (back !== 'hills') {
+    const picture = PICTURES[pictureOf(back, story, mood).key];
+    return (
+      <View style={{ width, height, overflow: 'hidden', backgroundColor: picture.top }}>
+        <Image source={picture.file} fadeDuration={0} accessible={false} style={{ position: 'absolute', left: 0, bottom: -sink(width, height), width, height: width * 2 }} />
+        {children}
+      </View>
+    );
+  }
+  const scene = sceneAt(place, mood), left = place % 2 === 0, sun = Math.min(width * 0.34, 190);
+  return (
+    <View style={{ width, height, overflow: 'hidden', backgroundColor: scene.hills[2] }}>
+      <LinearGradient colors={scene.sky} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: height * 0.88 }} />
+      <View style={{ position: 'absolute', width: sun, height: sun, borderRadius: sun / 2, backgroundColor: scene.sun, top: height * 0.735 - sun * 0.3, left: left ? width * 0.12 : width * 0.52 }} />
+      <Hill color={scene.hills[0]} width={width} top={height * 0.78} shift={left ? 0.28 : -0.3} />
+      <Hill color={scene.hills[1]} width={width} top={height * 0.84} shift={left ? -0.42 : 0.4} />
+      <Hill color={scene.hills[2]} width={width} top={height * 0.91} shift={left ? 0.12 : -0.1} />
+      {children}
+    </View>
+  );
+}
+/** A wide ellipse whose upper edge is the ridge. */
+function Hill({ color, width, top, shift }: { color: string; width: number; top: number; shift: number }) {
+  const size = width * 2.2;
+  return <View style={{ position: 'absolute', top, left: (width - size) / 2 + width * shift, width: size, height: size, borderRadius: size / 2, backgroundColor: color, transform: [{ scaleX: 1.25 }] }} />;
+}

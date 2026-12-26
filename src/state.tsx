@@ -7,10 +7,11 @@ import { readBooks, readText, reference } from './db/bible';
 import { BIBLE_NAME } from './db/bibleFile';
 import type { Book } from './db/query';
 import { prepareUser, readSaved, readSetting, savedKey, setSaved, writeSetting, type Range } from './db/user';
+import { BACKS, type Back } from './feed/choose';
 import { BLACK, DARK, LIGHT, LOOKS, NORMAL, SIZES, type Colors, type Look } from './ui/theme';
 
 type State = { bible: SQLiteDatabase; user: SQLiteDatabase; books: Book[]; saved: Range[]; keys: Set<string>; save: (verse: Range, how?: 'add' | 'remove') => void; share: (verse: Range) => void; nameOf: (verse: Range) => string;
-  colors: Colors; dark: boolean; look: Look; setLook: (look: Look) => void; size: number; scale: number; setSize: (size: number) => void };
+  colors: Colors; dark: boolean; look: Look; setLook: (look: Look) => void; back: Back; setBack: (back: Back) => void; size: number; scale: number; setSize: (size: number) => void };
 const Context = createContext<State | null>(null);
 
 /** The two databases, the saved verses and the settings, shared by all screens. */
@@ -35,12 +36,13 @@ export function StateProvider({ children }: { children: ReactNode }) {
 
   const [look, chooseLook] = useState<Look>(() => LOOKS[readSetting(user, 'look', LOOKS.length, 0)]), [size, chooseSize] = useState(() => readSetting(user, 'size', SIZES.length, NORMAL));
   const setLook = useCallback((next: Look) => { chooseLook(next); writeSetting(user, 'look', LOOKS.indexOf(next)); }, [user]);
+  const [back, chooseBack] = useState<Back>(() => BACKS[readSetting(user, 'back', BACKS.length, 0)]), setBack = useCallback((next: Back) => { chooseBack(next); writeSetting(user, 'back', BACKS.indexOf(next)); }, [user]);
   const setSize = useCallback((next: number) => { chooseSize(next); writeSetting(user, 'size', next); }, [user]);
   // Tells Android and iOS too, so system windows such as sharing match.
   useLayoutEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(look === 'system' ? 'unspecified' : look === 'light' ? 'light' : 'dark'); }, [look]);
   const phone = useColorScheme(), dark = look === 'black' || (look === 'system' ? phone : look) === 'dark', colors = look === 'black' ? BLACK : dark ? DARK : LIGHT, scale = SIZES[size];
 
-  const state = useMemo(() => ({ bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, size, scale, setSize }), [bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, size, scale, setSize]);
+  const state = useMemo(() => ({ bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, back, setBack, size, scale, setSize }), [bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, back, setBack, size, scale, setSize]);
   return <Context value={state}>{children}</Context>;
 }
 /** An app update can bring a new Bible file. The one before would stay on the phone, 7 MB each time. The file with the saved verses has another name. */

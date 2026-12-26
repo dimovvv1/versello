@@ -4,14 +4,16 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readText } from '../db/bible';
+import { Backdrop, inkOf } from '../feed/Backdrop';
+import { BACKS } from '../feed/choose';
 import { useApp } from '../state';
 import { IconButton } from '../ui/parts';
 import { bold, LOOKS, serif, SIZES } from '../ui/theme';
 
-const SAMPLE = 19_023_001, SIZE_NAMES = ['Small', 'Normal', 'Large', 'Larger', 'Largest'], LOOK_NAMES = { system: 'Like phone', light: 'Light', dark: 'Dark', black: 'Black' };
+const SAMPLE = 19_023_001, SIZE_NAMES = ['Small', 'Normal', 'Large', 'Larger', 'Largest'], LOOK_NAMES = { system: 'Like phone', light: 'Light', dark: 'Dark', black: 'Black' }, BACK_NAMES = { story: 'Bible stories', pixel: 'Pixel art', hills: 'Landscapes' };
 
 export default function Settings() {
-  const { bible, look, setLook, size, scale, setSize, colors: { accent, card, ink, line, paper, soft, tint } } = useApp(), inset = useSafeAreaInsets();
+  const { bible, look, setLook, dark, back, setBack, size, scale, setSize, colors: { accent, card, ink, line, paper, soft, tint } } = useApp(), inset = useSafeAreaInsets(), mood = look === 'black' ? 'black' : dark ? 'dark' : 'all';
   return (
     <View style={{ flex: 1, backgroundColor: paper, paddingTop: inset.top }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: line }}>
@@ -30,6 +32,24 @@ export default function Settings() {
             <Text style={{ padding: 16, fontFamily: serif, fontSize: 19 * scale, lineHeight: 30 * scale, color: ink }}>{readText(bible, SAMPLE, SAMPLE)}</Text>
           </View>
           <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>On the swipe page long verses stay smaller, so they fit on the screen.</Text>
+        </Part>
+        <Part title="Background">
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {BACKS.map(b => {
+              const shown = { back: b, story: 'flock', place: 1, mood } as const;
+              return (
+                <Pressable key={b} onPress={() => setBack(b)} accessibilityRole="radio" accessibilityLabel={BACK_NAMES[b]} accessibilityState={{ checked: back === b }} style={{ alignItems: 'center', gap: 8 }}>
+                  <View style={{ borderRadius: 16, borderWidth: 3, borderColor: back === b ? accent : line, overflow: 'hidden' }}>
+                    <Backdrop {...shown} width={94} height={168}>
+                      <Text allowFontScaling={false} style={{ position: 'absolute', top: 36, left: 10, right: 10, fontFamily: serif, fontSize: 11, lineHeight: 15, color: inkOf(shown).ink }}>The LORD is my shepherd</Text>
+                    </Backdrop>
+                  </View>
+                  <Text style={{ fontFamily: back === b ? bold : serif, fontSize: 14, color: back === b ? accent : ink }}>{BACK_NAMES[b]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>Behind the verses on the swipe page. Bible stories and pixel art choose a picture that suits the words of the verse.</Text>
         </Part>
         <Part title="Look">
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
