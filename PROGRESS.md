@@ -3,7 +3,7 @@ Plan: approved 26 December 2026. Steps 1 to 3 are done (setup, Bible database, s
 
 **Now: the owner tries 1.5.0** (scrolling through the whole Bible, higher bottom bar, new app icon). Everything up to it is committed. Build with `./build-apk.sh small`, then zip it for the chat (limit 30 MB). Raise `version` and `versionCode` in `app.json` for each new file.
 
-The owner chose the app icon: number 20E, a small cross inside a big crown of thorns (`crownring` in `tools/art/icons.py`, all drafts in `design/icons/`). The name waits on their wish. Earlier icon drafts were rejected and deleted (hills and suns, clip-art symbols, block-print icons), don't offer those again. Then GitHub (own signing key first).
+The owner chose the app icon: number 20E, a small cross inside a big crown of thorns (`crownring` in `tools/art/icons.py`, all drafts in `design/icons/`). The name is **Scriptura** (chosen 27 December 2026). Two iPhone Bible apps already use it (App Store ids 6760795964 and 6587568574), none found on Google Play. Check trademarks and think of an addition to the name before a store release. The package name stays until the final key, a change deletes saved verses. Earlier icon drafts were rejected and deleted (hills and suns, clip-art symbols, block-print icons), don't offer those again. Then GitHub (own signing key first).
 
 ## Decisions
 - Expo SDK 58, TypeScript. Bible text BSB (public domain). Android first, free, no ads, published on GitHub later. Nothing is published or committed without the owner's yes.

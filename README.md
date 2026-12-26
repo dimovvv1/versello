@@ -1,4 +1,4 @@
-# Bible Scroll (working title)
+# Scriptura
 
 Swipe through Bible verses, one per screen. Free, without ads, accounts or tracking. The whole Bible is in the app, so it works offline.
 

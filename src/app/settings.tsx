@@ -62,7 +62,7 @@ export default function Settings() {
           <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>Black is for AMOLED screens. Black pixels are switched off there, which saves battery.</Text>
         </Part>
         <Part title="About">
-          <Text style={{ fontFamily: serif, fontSize: 15, lineHeight: 23, color: soft }}>Bible Scroll {Constants.expoConfig?.version}. Free, without ads, accounts or tracking. Everything works without internet.{'\n\n'}Bible text: Berean Standard Bible, public domain.</Text>
+          <Text style={{ fontFamily: serif, fontSize: 15, lineHeight: 23, color: soft }}>Scriptura {Constants.expoConfig?.version}. Free, without ads, accounts or tracking. Everything works without internet.{'\n\n'}Bible text: Berean Standard Bible, public domain.</Text>
         </Part>
       </ScrollView>
     </View>

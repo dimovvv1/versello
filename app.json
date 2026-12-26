@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Bible Scroll",
-    "slug": "bible-scroll",
+    "name": "Scriptura",
+    "slug": "scriptura",
     "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -22,7 +22,7 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 6
+      "versionCode": 7
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,6 +38,6 @@
         }
       ]
     ],
-    "scheme": "biblescroll"
+    "scheme": "scriptura"
   }
 }
