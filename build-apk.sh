@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds an app file for Android phones: build/Scriptura-<version>.apk
+# Builds an app file for Android phones: build/Eloquia-<version>.apk
 # Without arguments for all phones, with "small" only for 64-bit ones (practically all since 2017).
 # "emulator" makes one for the virtual phone on this computer.
 # It is signed with a test key. A public release needs its own key (see PROGRESS.md).
@@ -14,5 +14,5 @@ nice ./gradlew :app:assembleRelease --no-daemon --max-workers=6 --console=plain 
 cd ..
 version=$(node -p "require('./app.json').expo.version")
 mkdir -p build
-cp android/app/build/outputs/apk/release/app-release.apk "build/Scriptura-$version$name.apk"
+cp android/app/build/outputs/apk/release/app-release.apk "build/Eloquia-$version$name.apk"
 ls -l build

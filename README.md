@@ -1,4 +1,6 @@
-# Scriptura
+# Eloquia
+
+*"How sweet are Your words to my taste—sweeter than honey in my mouth!"* (Psalm 119:103; Latin: *eloquia*, words)
 
 Swipe through Bible verses, one per screen. Free, without ads, accounts or tracking. The whole Bible is in the app, so it works offline.
 
