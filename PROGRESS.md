@@ -1,9 +1,40 @@
-# Progress
-Plan: approved 26 December 2026. Steps 1 to 3 are done (setup, Bible database, swipe prototype), the owner confirmed that 1.0.0 works on their phone. Step 4 and the longer verse list (step 5) are done.
+# Progress of Eloquia
+Start here in a new session. State of 27 December 2026: **version 1.5.0 (versionCode 8) is finished, committed on `main` and was sent to the owner** (`build/Eloquia-1.5.0.zip`). Nothing is published, the repository has no remote.
 
-**Now: the owner tries 1.5.0** (scrolling through the whole Bible, higher bottom bar, new app icon). Everything up to it is committed. Build with `./build-apk.sh small`, then zip it for the chat (limit 30 MB). Raise `version` and `versionCode` in `app.json` for each new file.
+Eloquia is a free Bible app without ads, accounts or tracking: swipe through verses, one per page. It works offline. Android first, iPhone maybe later, publishing on GitHub is the goal.
 
-The owner chose the app icon: number 20E, a small cross inside a big crown of thorns (`crownring` in `tools/art/icons.py`, all drafts in `design/icons/`). The name is **Eloquia** (Latin for "words", Psalm 119:103), chosen by the owner on 27 December 2026. No app with this name was found in Google Play or the App Store. Scriptura and Evangelium were dropped because many Bible apps use them. eloquia.com is a language school in Frankfurt, a few unrelated GitHub projects use the word too. Check TMview (trademarks) before a store release. The package name stays until the final key, a change deletes saved verses. Earlier icon drafts were rejected and deleted (hills and suns, clip-art symbols, block-print icons), don't offer those again. Then GitHub (own signing key first).
+## What it can do
+- **Verses:** 2,210 chosen verses in mixed order, continues where it stopped. Save, share, open the chapter.
+- **Bible:** all 66 books as text. "Scroll" (left of the settings icon) goes through the whole Bible verse by verse and remembers its place, the card icon in a chapter starts there.
+- **Search** (words or places like `John 3:16`) and **Saved** verses.
+- **Settings:** text size, look (like phone, light, dark, black for AMOLED), background (Bible stories, pixel art, landscapes).
+
+## Next
+1. **Feedback from the owner's phone on 1.5.0:** is the bottom bar high enough, does scrolling the Bible feel right, do the pictures suit the verses? Only 1.0.0 to 1.3.0 are known to have been used there.
+2. **Own signing key**, kept out of the repository and backed up. In the same step change the package name `app.biblescroll.prototype`. Test versions must then be removed once, which deletes their saved verses, so tell the owner before.
+3. **Licence:** `LICENSE` (MIT, holder "The Eloquia authors", the owner can still change the name) and the README are written. Still missing: a licences page in the app, because Lora (SIL Open Font License) and the MIT parts ask for their text to go with every copy, also the APK.
+4. **Name:** check Eloquia in TMview (trademarks). No app with this name in Google Play or the App Store in nine countries. eloquia.com is a language school in Frankfurt.
+5. **GitHub**, only after a separate yes: the owner makes the public repository, a workflow builds the signed APK. The name and email in the old commits become visible, so ask first.
+
+Ideas for later, not promised: pixel font for the pixel theme, sharing a verse as a picture, daily verse, topics, reading plans, audio, widget, more translations and languages (Bulgarian: rights of the 1940 text are unclear).
+
+## Name and icon
+- **Eloquia**, Latin for "words" (Psalm 119:103), chosen on 27 December 2026. Scriptura and Evangelium were dropped, many Bible apps use them.
+- **Icon 20E**, a small cross inside a big crown of thorns: `crownring` in `tools/art/icons.py`. The overviews in `design/icons/` show all drafts in this style. Older drafts (hills and suns, clip-art symbols) were rejected and deleted.
+
+## Working on it
+- Always `. ./env.sh` first. `npm run check` runs types and tests, `npm run bible -- --offline` is needed after changing `data/feed.txt`.
+- **New version:** raise `version` (`app.json`, `package.json`, the first two places in `package-lock.json`, by hand and not with a search over the file) and `versionCode`. Then `./build-apk.sh small` (about 2.5 minutes, one build at a time) and zip the APK for the chat (limit 30 MB).
+- **Virtual phone:** `./build-apk.sh emulator`, the phone file crashes there. Make an AVD in `.cache/avd` (`ANDROID_AVD_HOME`, image `system-images;android-35;google_apis;x86_64`, 1080x2340, density 440) and start `.tools/android/emulator/emulator -avd NAME -no-window -no-audio -no-snapshot -gpu swiftshader_indirect`. `.cache/ui.py` finds and taps things by their text. Pages open directly: `adb shell "am start -a android.intent.action.VIEW -d 'eloquia:///scroll?from=43003016'"` (book, chapter, verse). Afterwards stop it, delete the AVD and the `~/.android` folder that adb creates, if only adb's own files are in it.
+- **Drawings:** `.tools/art` is a Python with numpy and pillow. `tools/art/make.py` draws the backgrounds, `tools/art/icons.py crownring` the icon.
+
+| Where | What |
+|---|---|
+| `src/app/` | Screens: tabs, `read.tsx`, `scroll.tsx`, `settings.tsx` |
+| `src/feed/` | Swipe pages: `Swiper`, `Feed`, `Card`, `Backdrop`, `choose.ts` (words and pictures), `pager.ts` (movement), `fit.ts` (text size) |
+| `src/db/` | Bible (read only) and `user.db` (saved verses, places, settings) |
+| `data/feed.txt` | The chosen verses |
+| `tests/app.test.mts` | All tests |
 
 ## Decisions
 - Expo SDK 58, TypeScript. Bible text BSB (public domain). Android first, free, no ads, published on GitHub later. Nothing is published or committed without the owner's yes.
@@ -20,12 +51,10 @@ The owner chose the app icon: number 20E, a small cross inside a big crown of th
 - Letter widths come from the font (`tools/letters.mts`), so text size is worked out before drawing. Run it again if the font or text changes.
 
 ## Tested
-19 tests (whole Bible as pages, backgrounds, page movement, settings, text letter by letter, shuffle, fit on 5 screen sizes, contrast, saving, places, search, every chapter), 20 of 20 Expo checks, Android bundle, use in Firefox. In an Android 15 emulator without internet: start, swipe, books and chapters (first, last, left-out verse, Psalm 119:176), search with the keyboard, save, share sheet, saved list, back button, restart, text size 130%. The emulator needs `./build-apk.sh emulator`, the file for phones only holds ARM code and crashes there. text size and look (kept after restart, follows the phone). **Not tested: 1.5.0 on a real phone, scrolling speed, vibration, screen reader, tablets.**
+19 automatic tests. On an Android 15 emulator without internet: all pages, search, saving, sharing, restart, text size, looks, all three backgrounds, scrolling the Bible from both ends, about 3% late frames when swiping fast (as before the pictures). The renamed 1.5.0 was started on the emulator on 27 December: swiping, saving, restart, search, book list, chapter, scrolling from John 3:16 and settings work, no crash. **Not tested: 1.4.0 and later on a real phone, vibration, screen reader, tablets, iPhone.**
 
 ## Watch
 - `npm audit`: 3 moderate findings in Expo's own build tools (minimatch), not in the app. Don't "fix --force", it downgrades Expo.
+- The APK is signed with Expo's public test key.
 - The browser version needs special headers and is only for tests.
-
-## Before a public release
-- The APK is signed with Expo's public test key. Make an own key, back it up, and change the package name `app.biblescroll.prototype`. Installed test versions must then be removed once, which deletes their saved verses.
-- Android tools (Java 17, SDK, emulator) are in `.tools/`, their Google licence was accepted for the build.
+- Android tools (Java 17, SDK, emulator) are in `.tools/`, their Google licence was accepted for the build. `.tools`, `.cache`, `build` and `android` are not in Git.

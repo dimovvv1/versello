@@ -26,6 +26,7 @@ If the phone finds nothing, a firewall or the Wi-Fi blocks the connection.
 - `src/feed/choose.ts`: which words of a verse call which picture. `tools/art/`: the drawings.
 - `src/app/`: the screens. `src/feed/`: the swipe page. `src/db/`: Bible and saved verses, in two separate files.
 
-## Sources
+## Licence and sources
+- Code and drawings: MIT, see [LICENSE](LICENSE).
 - Bible text: [Berean Standard Bible](https://berean.bible/terms.htm), public domain.
 - Font: Lora, SIL Open Font License. Icons: Ionicons, MIT. Backgrounds: made for this app by the scripts in `tools/art/`.
