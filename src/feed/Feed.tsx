@@ -7,7 +7,7 @@ import { readPlace, savedKey, writePosition } from '../db/user';
 import { useApp } from '../state';
 import { openVerse } from '../ui/open';
 import { Card } from './Card';
-import { release, SPRING } from './pager';
+import { release, speedOf, SPRING } from './pager';
 import { createOrder } from './shuffle';
 
 /** How many places the list knows about at once, before and after the current one. */
@@ -16,7 +16,7 @@ const BEHIND = 200, AHEAD = 2000;
 const OWN = Platform.OS === 'android';
 
 export function Feed() {
-  const { bible, user, keys, save, share, dark, scale } = useApp();
+  const { bible, user, keys, save, share, dark, look, scale } = useApp(), mood = look === 'black' ? 'black' : dark ? 'dark' : 'all';
   const { fontScale } = useWindowDimensions(), inset = useSafeAreaInsets();
   const [page, setPage] = useState<{ width: number; height: number }>();
   const { verses, order, start, first } = useMemo(() => {
@@ -27,7 +27,7 @@ export function Feed() {
 
   const here = useRef(start), height = page?.height ?? 0, count = places.length;
 
-  const list = useAnimatedRef<FlatList<number>>(), goal = useSharedValue(start - first), offset = useSharedValue(-1), moving = useSharedValue(false);
+  const list = useAnimatedRef<FlatList<number>>(), goal = useSharedValue(start - first), offset = useSharedValue(-1), moving = useSharedValue(false), began = useSharedValue({ y: 0, at: 0 });
   useAnimatedReaction(() => offset.value, y => { if (moving.value && y >= 0) scrollTo(list, 0, y, false); });
   const settle = (y: number, speed: number) => {
     'worklet';
@@ -39,8 +39,11 @@ export function Feed() {
     offset.value = withSpring(next * height, { ...SPRING, velocity }, done => { if (done) moving.value = false; });
   };
   const onScroll = useAnimatedScrollHandler({
-    onBeginDrag: () => { cancelAnimation(offset); moving.value = false; },
-    onEndDrag: e => { settle(e.contentOffset.y, -(e.velocity?.y ?? 0) * 1000); },
+    onBeginDrag: e => { cancelAnimation(offset); moving.value = false; began.value = { y: e.contentOffset.y, at: Date.now() }; },
+    onEndDrag: e => {
+      const y = e.contentOffset.y;
+      settle(y, speedOf(-(e.velocity?.y ?? 0) * 1000, y - began.value.y, Date.now() - began.value.at));
+    },
     // After a mouse wheel or a screen reader: the nearest page.
     onMomentumEnd: e => {
       if (moving.value) return;
@@ -57,17 +60,17 @@ export function Feed() {
   const visible = useRef({ itemVisiblePercentThreshold: 60 }).current;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#14213D' }} onLayout={e => { const { width, height } = e.nativeEvent.layout; setPage({ width, height }); }}>
+    <View style={{ flex: 1, backgroundColor: mood === 'black' ? '#000000' : '#14213D' }} onLayout={e => { const { width, height } = e.nativeEvent.layout; setPage({ width, height }); }}>
       {page && page.height > 0 && (
         <Animated.FlatList
           ref={list}
           key={`${page.width}x${page.height}`}
           data={places}
-          extraData={[keys, dark, scale]}
+          extraData={[keys, mood, scale]}
           keyExtractor={String}
           renderItem={({ item }) => {
             const verse = verses[order(item)];
-            return <Card verse={verse} place={item} night={dark} width={page.width} height={page.height} top={inset.top} bottom={inset.bottom} scale={fontScale * scale} saved={keys.has(savedKey(verse))} onSave={save} onShare={share} onOpen={openVerse} />;
+            return <Card verse={verse} place={item} mood={mood} width={page.width} height={page.height} top={inset.top} bottom={inset.bottom} scale={fontScale * scale} saved={keys.has(savedKey(verse))} onSave={save} onShare={share} onOpen={openVerse} />;
           }}
           getItemLayout={(_, index) => ({ length: page.height, offset: page.height * index, index })}
           initialScrollIndex={here.current - first}

@@ -1,11 +1,13 @@
 import * as Haptics from 'expo-haptics';
-import { openDatabaseSync, useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
-import { createContext, use, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Directory, File } from 'expo-file-system';
+import { defaultDatabaseDirectory, openDatabaseSync, useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Appearance, Platform, Share, useColorScheme } from 'react-native';
 import { readBooks, readText, reference } from './db/bible';
+import { BIBLE_NAME } from './db/bibleFile';
 import type { Book } from './db/query';
 import { prepareUser, readSaved, readSetting, savedKey, setSaved, writeSetting, type Range } from './db/user';
-import { DARK, LIGHT, LOOKS, NORMAL, SIZES, type Colors, type Look } from './ui/theme';
+import { BLACK, DARK, LIGHT, LOOKS, NORMAL, SIZES, type Colors, type Look } from './ui/theme';
 
 type State = { bible: SQLiteDatabase; user: SQLiteDatabase; books: Book[]; saved: Range[]; keys: Set<string>; save: (verse: Range, how?: 'add' | 'remove') => void; share: (verse: Range) => void; nameOf: (verse: Range) => string;
   colors: Colors; dark: boolean; look: Look; setLook: (look: Look) => void; size: number; scale: number; setSize: (size: number) => void };
@@ -16,6 +18,7 @@ export function StateProvider({ children }: { children: ReactNode }) {
   const bible = useSQLiteContext();
   const user = useMemo(() => { const db = openDatabaseSync('user.db'); prepareUser(db); return db; }, []);
   const books = useMemo(() => readBooks(bible), [bible]);
+  useEffect(removeOldBibles, []);
   const [saved, setList] = useState(() => readSaved(user)), latest = useRef(saved);
   const keys = useMemo(() => new Set(saved.map(savedKey)), [saved]);
 
@@ -34,11 +37,19 @@ export function StateProvider({ children }: { children: ReactNode }) {
   const setLook = useCallback((next: Look) => { chooseLook(next); writeSetting(user, 'look', LOOKS.indexOf(next)); }, [user]);
   const setSize = useCallback((next: number) => { chooseSize(next); writeSetting(user, 'size', next); }, [user]);
   // Tells Android and iOS too, so system windows such as sharing match.
-  useLayoutEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(look === 'system' ? 'unspecified' : look); }, [look]);
-  const phone = useColorScheme(), dark = (look === 'system' ? phone : look) === 'dark', colors = dark ? DARK : LIGHT, scale = SIZES[size];
+  useLayoutEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(look === 'system' ? 'unspecified' : look === 'light' ? 'light' : 'dark'); }, [look]);
+  const phone = useColorScheme(), dark = look === 'black' || (look === 'system' ? phone : look) === 'dark', colors = look === 'black' ? BLACK : dark ? DARK : LIGHT, scale = SIZES[size];
 
   const state = useMemo(() => ({ bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, size, scale, setSize }), [bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, size, scale, setSize]);
   return <Context value={state}>{children}</Context>;
+}
+/** An app update can bring a new Bible file. The one before would stay on the phone, 7 MB each time. The file with the saved verses has another name. */
+function removeOldBibles() {
+  if (Platform.OS === 'web') return;
+  try {
+    const folder = new Directory(Platform.OS === 'android' ? `file://${defaultDatabaseDirectory}` : defaultDatabaseDirectory);
+    for (const f of folder.list()) if (f instanceof File && f.name.startsWith('bible-') && !f.name.startsWith(BIBLE_NAME)) f.delete();
+  } catch { /* Only tidying up, the app works without it. */ }
 }
 export function useApp() {
   const state = use(Context);

@@ -4,12 +4,12 @@ import { memo, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Verse } from '../db/bible';
 import { fit, LINE, textArea } from './fit';
-import { sceneAt } from './scenes';
+import { sceneAt, type Mood } from './scenes';
 
-type Props = { verse: Verse; place: number; night: boolean; width: number; height: number; top: number; bottom: number; scale: number; saved: boolean; onSave: (verse: Verse, only?: 'add') => void; onShare: (verse: Verse) => void; onOpen: (verse: Verse) => void };
+type Props = { verse: Verse; place: number; mood: Mood; width: number; height: number; top: number; bottom: number; scale: number; saved: boolean; onSave: (verse: Verse, only?: 'add') => void; onShare: (verse: Verse) => void; onOpen: (verse: Verse) => void };
 
-export const Card = memo(function Card({ verse, place, night, width, height, top, bottom, scale, saved, onSave, onShare, onOpen }: Props) {
-  const scene = sceneAt(place, night), area = textArea(width, height, top), tapped = useRef(0);
+export const Card = memo(function Card({ verse, place, mood, width, height, top, bottom, scale, saved, onSave, onShare, onOpen }: Props) {
+  const scene = sceneAt(place, mood), area = textArea(width, height, top), tapped = useRef(0);
   const size = fit(verse.text, area.width, area.height, scale);
   const left = place % 2 === 0, sun = Math.min(width * 0.34, 190);
 

@@ -15,5 +15,11 @@ export const SCENES: Scene[] = [
   { sky: ['#3B2A20', '#5E412C', '#7D5735'], sun: '#FFCB7D', hills: ['#523825', '#38261A', '#20150F'], ...light }, // desert night
 ];
 const NIGHT = SCENES.filter(s => s.ink === light.ink);
-/** Dark and light ones mixed, in dark mode only dark ones. Never two alike before all were shown. */
-export const sceneAt = (place: number, night = false) => (night ? NIGHT[(place * 5) % NIGHT.length] : SCENES[(place * 7) % SCENES.length]);
+/** The dark ones with a black sky and a dim moon. */
+export const BLACKOUT: Scene[] = NIGHT.map(s => ({ ...s, sky: ['#000000', '#000000', '#000000'], sun: s.sky[2], hills: [s.hills[1], s.hills[2], '#000000'] }));
+export type Mood = 'all' | 'dark' | 'black';
+/** Never two alike before all were shown. */
+export function sceneAt(place: number, mood: Mood = 'all') {
+  if (mood === 'all') return SCENES[(place * 7) % SCENES.length];
+  return (mood === 'dark' ? NIGHT : BLACKOUT)[(place * 5) % NIGHT.length];
+}

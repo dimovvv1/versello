@@ -8,7 +8,7 @@ import { useApp } from '../state';
 import { IconButton } from '../ui/parts';
 import { bold, LOOKS, serif, SIZES } from '../ui/theme';
 
-const SAMPLE = 19_023_001, SIZE_NAMES = ['Small', 'Normal', 'Large', 'Larger', 'Largest'], LOOK_NAMES = { system: 'Like phone', light: 'Light', dark: 'Dark' };
+const SAMPLE = 19_023_001, SIZE_NAMES = ['Small', 'Normal', 'Large', 'Larger', 'Largest'], LOOK_NAMES = { system: 'Like phone', light: 'Light', dark: 'Dark', black: 'Black' };
 
 export default function Settings() {
   const { bible, look, setLook, size, scale, setSize, colors: { accent, card, ink, line, paper, soft, tint } } = useApp(), inset = useSafeAreaInsets();
@@ -32,13 +32,14 @@ export default function Settings() {
           <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>On the swipe page long verses stay smaller, so they fit on the screen.</Text>
         </Part>
         <Part title="Look">
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {LOOKS.map(l => (
-              <Pressable key={l} onPress={() => setLook(l)} accessibilityRole="radio" accessibilityState={{ checked: look === l }} style={{ flex: 1, minHeight: 52, paddingHorizontal: 4, borderRadius: 14, borderWidth: look === l ? 2 : 1, borderColor: look === l ? accent : line, backgroundColor: look === l ? tint : card, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable key={l} onPress={() => setLook(l)} accessibilityRole="radio" accessibilityState={{ checked: look === l }} style={{ flexGrow: 1, flexBasis: '45%', minHeight: 52, paddingHorizontal: 4, borderRadius: 14, borderWidth: look === l ? 2 : 1, borderColor: look === l ? accent : line, backgroundColor: look === l ? tint : card, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: look === l ? bold : serif, fontSize: 15, color: look === l ? accent : ink, textAlign: 'center' }}>{LOOK_NAMES[l]}</Text>
               </Pressable>
             ))}
           </View>
+          <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>Black is for AMOLED screens. Black pixels are switched off there, which saves battery.</Text>
         </Part>
         <Part title="About">
           <Text style={{ fontFamily: serif, fontSize: 15, lineHeight: 23, color: soft }}>Bible Scroll {Constants.expoConfig?.version}. Free, without ads, accounts or tracking. Everything works without internet.{'\n\n'}Bible text: Berean Standard Bible, public domain.</Text>
