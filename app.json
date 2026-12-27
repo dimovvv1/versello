@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Eloquia",
-    "slug": "eloquia",
-    "version": "1.5.1",
+    "name": "Versello",
+    "slug": "versello",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -16,13 +16,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.eloquia",
+      "package": "app.versello",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 9
+      "versionCode": 10
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,6 +38,6 @@
         }
       ]
     ],
-    "scheme": "eloquia"
+    "scheme": "versello"
   }
 }

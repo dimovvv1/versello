@@ -36,7 +36,7 @@ class Pixel:
         """Light falls from the upper left, the far side lies in shadow, dots lead from one to the other."""
         def moved(dx, dy): return np.roll(np.roll(m, dy, 0), dx, 1)
         if edge:
-            around = moved(1, 0) | moved(-1, 0) | moved(0, 1) | moved(0, -1)
+            around = np.zeros_like(m); around[:, 1:] |= m[:, :-1]; around[:, :-1] |= m[:, 1:]; around[1:] |= m[:-1]; around[:-1] |= m[1:]      # not around the border
             self.fill(around & ~m, edge)
         self.fill(m, mid)
         chk = (XX + YY) % 2 == 0

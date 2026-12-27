@@ -72,10 +72,16 @@ class Print:
         self.blob([T((11.4 + (.6 if i % 2 else -.6)) * math.cos(i * math.pi / 9), 8 + (7.4 + (.5 if i % 2 else -.5)) * math.sin(i * math.pi / 9)) for i in range(18)], 'cream')
         self.blob([T(9, 13), T(13, 14.4), T(16.4, 11), T(17.4, 7), T(15, 5), T(12, 7), T(9.6, 9.6)], 'ink'); self.blob([T(9.8, 12.8), T(7, 12.2), T(6.2, 10.2), T(8.6, 10.2)], 'ink'); self.oval(*T(13.6, 10.8), .45, .45, 'cream', n=6)
         for a, b in ((-5, 9), (0, 11), (3, 6), (-3, 5)): self.brush([(*T(a - 1.4, b), .2), (*T(a, b - .9), .6), (*T(a + 1.4, b), .2)], 'sand')
-    def finish(self):
+    def flat(self):
+        """The picture without sky and without gaps in the ink, the app lays both over it. Colours at the edges stay clean."""
+        a = self.bent().astype(np.uint16); k = a[..., 3:] // 255; s = lambda q: q[::2, ::2] + q[1::2, ::2] + q[::2, 1::2] + q[1::2, 1::2]
+        n = s(k); c = s(a[..., :3] * k) // np.maximum(n, 1); return Image.fromarray(np.concatenate([c, np.minimum(n * 64, 255)], 2).astype(np.uint8))
+    def bent(self):
         a = np.asarray(self.im); reach = U * self.BEND
         y = np.clip(ROWS + ((BEND_Y - .5) * 2 * reach).astype(int), 0, H - 1); x = np.clip(COLS + ((BEND_X - .5) * 2 * reach).astype(int), 0, W - 1)
-        a = a[y, x]; ink = (a[..., 3] > 0) & (GAPS < self.HOLES)
+        return a[y, x]
+    def finish(self):
+        a = self.bent(); ink = (a[..., 3] > 0) & (GAPS < self.HOLES)
         out = np.where(ink[..., None], a[..., :3], np.array(rgb(self.sky), np.uint8)).astype(np.uint8)
         return Image.fromarray(out).resize((W // 2, H // 2), Image.BOX)
 
@@ -240,7 +246,10 @@ SKY = dict(ark=('#cfdcd6', '#1d3440'), bush=(None, '#6a2622'), sea=(None, '#1740
            star=(None, '#1b2747'), wheat=('#f3dfb4', '#3a291c'), tomb=('#f3d2c1', '#2c2742'), cross=(None, '#43264a'), lamp=(None, '#2b1d18'))
 PICTURES = dict(ark=ark, bush=bush, sea=sea, tent=tent, flock=flock, whale=whale, boat=boat, star=star, wheat=wheat, tomb=tomb, cross=cross, lamp=lamp)
 DAY = {n: s[0] is not None for n, s in SKY.items()}
-def draw(name, night, black):
+def paint(name, night, black):
     dark = night or black or not DAY[name]; p = Print('#000000' if black else SKY[name][dark], .8 if dark and DAY[name] else .92 if black else 1)
     if dark and DAY[name]: p.stars(7, 34)
-    PICTURES[name](p, dark); return p.finish()
+    PICTURES[name](p, dark); return p
+def grain():
+    """The gaps in the ink, the same for all pictures. The app gives them the colour of the sky."""
+    a = Image.fromarray(((GAPS >= Print.HOLES) * 255).astype(np.uint8)).resize((W // 2, H // 2), Image.BOX); white = Image.new('L', a.size, 255); return Image.merge('RGBA', [white] * 3 + [a])

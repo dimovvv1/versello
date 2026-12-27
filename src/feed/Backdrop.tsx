@@ -5,23 +5,28 @@ import { pictureOf, sink, type Back, type Story } from './choose';
 import { PICTURES } from './pictures';
 import { INKS, sceneAt, type Mood } from './scenes';
 
+/** The gaps in the ink of the block prints, the same in all of them. They show the sky. */
+const GRAIN = require('../../assets/backgrounds/grain.webp');
+
 type Props = { back: Back; story: Story; place: number; mood: Mood; width: number; height: number; children?: ReactNode };
 
 export function inkOf({ back, story, place, mood }: Pick<Props, 'back' | 'story' | 'place' | 'mood'>) {
   return back === 'hills' ? sceneAt(place, mood) : INKS[pictureOf(back, story, mood).bright ? 'dark' : 'light'];
 }
 /** What lies behind a verse: a picture from the Bible or a landscape. */
-export function Backdrop({ back, story, place, mood, width, height, children }: Props) {
+export function Backdrop({ back, story, place: turn, mood, width, height, children }: Props) {
   if (back !== 'hills') {
-    const picture = PICTURES[pictureOf(back, story, mood).key];
+    const picture = PICTURES[pictureOf(back, story, mood).key], sky = mood === 'black' ? '#000000' : picture.top;
+    const place = { position: 'absolute', left: 0, bottom: -sink(width, height), width, height: width * 2 } as const;
     return (
-      <View style={{ width, height, overflow: 'hidden', backgroundColor: picture.top }}>
-        <Image source={picture.file} fadeDuration={0} accessible={false} style={{ position: 'absolute', left: 0, bottom: -sink(width, height), width, height: width * 2 }} />
+      <View style={{ width, height, overflow: 'hidden', backgroundColor: sky }}>
+        <Image source={picture.file} fadeDuration={0} accessible={false} style={place} />
+        {back === 'story' && <Image source={GRAIN} fadeDuration={0} accessible={false} style={[place, { tintColor: sky }]} />}
         {children}
       </View>
     );
   }
-  const scene = sceneAt(place, mood), left = place % 2 === 0, sun = Math.min(width * 0.34, 190);
+  const scene = sceneAt(turn, mood), left = turn % 2 === 0, sun = Math.min(width * 0.34, 190);
   return (
     <View style={{ width, height, overflow: 'hidden', backgroundColor: scene.hills[2] }}>
       <LinearGradient colors={scene.sky} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: height * 0.88 }} />

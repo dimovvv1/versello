@@ -6,7 +6,7 @@ import { closeQuotes, fit, LINE, textArea } from '../src/feed/fit.ts';
 import { AHEAD, BEHIND, release, speedOf, SPRING, windowAt } from '../src/feed/pager.ts';
 import { BLACK, DARK, LIGHT } from '../src/ui/theme.ts';
 import { BLACKOUT, sceneAt, SCENES } from '../src/feed/scenes.ts';
-import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor, storyOfChapter } from '../src/feed/choose.ts';
+import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor, storiesOfBook, storiesOfChapter } from '../src/feed/choose.ts';
 import { createOrder } from '../src/feed/shuffle.ts';
 import { findPlace, toSearch } from '../src/db/query.ts';
 import { prepareUser, readLastChapter, readPlace, readSaved, readScroll, readSetting, savedKey, setSaved, writeLastChapter, writePosition, writeScroll, writeSetting } from '../src/db/user.ts';
@@ -67,22 +67,30 @@ test('ten verses in a row have ten different backgrounds', () => {
   for (const mood of ['dark', 'black'] as const) for (let p = 0; p < 50; p++) { const night = Array.from({ length: 6 }, (_, i) => sceneAt(p + i, mood)); assert.equal(new Set(night).size, 6); assert.ok(night.every(s => s.ink === '#FFF9EE')); }
 });
 test('the pictures suit the verses, never repeat soon and stay the same when going back', () => {
-  const text = (id: number) => feed.find(v => v.first === id)!.text, order = createOrder(feed.length, 7), at = (p: number) => feed[order(p)].text;
+  const text = (id: number) => feed.find(v => v.first === id)!.text, order = createOrder(feed.length, 7), at = (p: number) => feed[order(p)];
   assert.ok(storiesFor(text(19023001)).includes('flock')); assert.ok(storiesFor(text(19119105)).includes('lamp')); assert.ok(storiesFor(text(43003016)).includes('cross'));
   assert.deepEqual(storiesFor('The warden parked his car'), []);
-  for (const [verse, name] of [[1007001, 'ark'], [2014021, 'sea'], [32001017, 'whale'], [42002007, 'star'], [43019018, 'cross'], [43020001, 'tomb'], [1001001, undefined], [43003016, undefined]] as const) assert.equal(storyOfChapter(verse), name);
+  for (const [verse, name] of [[1001001, 'gen-light'], [1007001, 'ark'], [2014021, 'sea'], [9017045, '1sa-goliath'], [27006022, 'dan-lionsden'], [32001017, 'whale'], [42002007, 'star'], [42015020, 'luk-prodigal'], [43019018, 'cross'], [43020001, 'tomb'], [66021004, 'rev-newjerusalem']] as const) assert.ok(storiesOfChapter(verse).includes(name), name);
   const story = createChooser(at), list = Array.from({ length: 2400 }, (_, p) => story(p)), again = createChooser(at);
   for (let p = 2399; p >= 0; p -= 7) assert.equal(again(p), list[p]);
   list.forEach((s, p) => { for (let d = 1; d <= 3; d++) if (p >= d) assert.notEqual(s, list[p - d], `place ${p}`); });
-  for (const n of NAMES) { const share = list.filter(s => s === n).length / 2400; assert.ok(share > 0.03 && share < 0.16, `${n} ${share}`); }
-  const could = list.filter((_, p) => storiesFor(at(p)).length).length, suits = list.filter((s, p) => storiesFor(at(p)).includes(s)).length;
-
-  assert.ok(suits / 2400 > 0.75, `${suits} of ${could} suit`);
+  const own = list.filter((s, p) => storiesOfBook(Math.floor(at(p).first / 1_000_000)).includes(s)).length;
+  assert.ok(own / 2400 > 0.9, `${own} from the book of their verse`);
+});
+test('every book has its own pictures, larger books more, and every picture is shown', () => {
+  const size = (b: number) => bookSizes[b], bookSizes = Object.fromEntries((bible.prepare('SELECT id / 1000000 AS b, count(*) AS n FROM verses GROUP BY b').all() as any[]).map(r => [r.b, r.n]));
+  for (let b = 1; b <= 66; b++) { const n = storiesOfBook(b).length; assert.ok(n >= (size(b) > 1000 ? 7 : size(b) > 600 ? 5 : size(b) > 50 ? 3 : 2), `book ${b}: ${n}`); }
+  const pages = createPages(app, books), story = createChooser(p => (p < pages.total ? pages.verseAt(p) : undefined), true), shown = new Set<string>();
+  for (let p = 0; p < pages.total; p++) shown.add(story(p));
+  assert.deepEqual(NAMES.filter(n => !shown.has(n)), []);
+  const place = pages.placeOf(8002001); for (let d = 0; d < 20; d++) assert.ok(['wheat', 'rut-glean'].includes(story(place + d)));
+  const goliath = pages.placeOf(9017001); for (let d = 0; d < 50; d++) assert.equal(story(goliath + d), '1sa-goliath');
 });
 test('every picture is in the app and listed', () => {
-  const listed = readFileSync('src/feed/pictures.ts', 'utf8'), used = new Set<string>();
-  for (const back of BACKS) if (back !== 'hills') for (const n of NAMES) for (const mood of ['all', 'dark', 'black'] as const) { const { key } = pictureOf(back, n, mood); used.add(`${key}.webp`); assert.ok(existsSync(`assets/backgrounds/${key}.webp`), key); assert.ok(listed.includes(`'${key}'`), key); }
-  assert.deepEqual(readdirSync('assets/backgrounds').sort(), [...used].sort());
+  const listed = readFileSync('src/feed/pictures.ts', 'utf8'), used = new Set<string>(['grain.webp']), files = new Set(readdirSync('assets/backgrounds'));
+  assert.equal(new Set(NAMES).size, NAMES.length);
+  for (const back of BACKS) if (back !== 'hills') for (const n of NAMES) for (const mood of ['all', 'dark', 'black'] as const) { const { key } = pictureOf(back, n, mood); used.add(`${key}.webp`); assert.ok(files.has(`${key}.webp`), key); assert.ok(listed.includes(`'${key}'`), key); }
+  assert.deepEqual([...files].sort(), [...used].sort());
 });
 test('verses stay above the figures on every screen', () => {
   for (const [w, h] of [[320, 490], [360, 560], [393, 780], [412, 840], [800, 1200]]) { const top = h + sink(w, h) - (w * 73) / 120; assert.ok(top >= h * 0.685 - 1, `${w}x${h}`); assert.ok(sink(w, h) < w * 0.2); }

@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createPages } from '../db/bible';
 import { readLastChapter, readScroll, writeScroll } from '../db/user';
-import { createChooser, storyOfChapter } from '../feed/choose';
+import { createChooser } from '../feed/choose';
 import { Swiper } from '../feed/Swiper';
 import { useApp } from '../state';
 
@@ -16,8 +16,7 @@ export default function Scroll() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { pages, start, storyAt } = useMemo(() => {
     const pages = createPages(bible, books);
-    const choose = createChooser(p => (p < pages.total ? pages.verseAt(p).text : ''));
-    return { pages, start: pages.placeOf(Number(from) || readScroll(user) || (readLastChapter(user) ?? 1001) * 1000 + 1), storyAt: (p: number) => storyOfChapter(pages.verseAt(p).first) ?? choose(p) };
+    return { pages, start: pages.placeOf(Number(from) || readScroll(user) || (readLastChapter(user) ?? 1001) * 1000 + 1), storyAt: createChooser(p => (p < pages.total ? pages.verseAt(p) : undefined), true) };
   }, [bible, user, books, from]);
   return (
     <View style={{ flex: 1 }}>

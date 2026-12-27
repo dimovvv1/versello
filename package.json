@@ -1,6 +1,6 @@
 {
-  "name": "eloquia",
-  "version": "1.5.1",
+  "name": "versello",
+  "version": "1.6.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/lora": "^0.4.2",

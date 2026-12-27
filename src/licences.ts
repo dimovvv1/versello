@@ -1,10 +1,10 @@
 /** Written by tools/licences.mts. */
 export const LICENCES: { title: string; text: string[] }[] = [
  {
-  "title": "Eloquia",
+  "title": "Versello",
   "text": [
-   "Copyright (c) 2026 The Eloquia authors",
-   "Eloquia is under the MIT License. Its text is below."
+   "Copyright (c) 2026 The Versello authors",
+   "Versello is under the MIT License. Its text is below."
   ]
  },
  {

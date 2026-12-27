@@ -11,7 +11,7 @@ export function Feed() {
   const { bible, user } = useApp();
   const { start, verseAt, storyAt } = useMemo(() => {
     const verses = readFeed(bible), place = readPlace(user), order = createOrder(verses.length, place.seed), verseAt = (p: number) => verses[order(p)];
-    return { start: place.position, verseAt, storyAt: createChooser(p => verseAt(p).text) };
+    return { start: place.position, verseAt, storyAt: createChooser(verseAt) };
   }, [bible, user]);
   return <Swiper start={start} total={Infinity} verseAt={verseAt} storyAt={storyAt} onPlace={place => writePosition(user, place)} />;
 }

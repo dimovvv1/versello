@@ -1,6 +1,6 @@
-# Eloquia
+# Versello
 
-*"How sweet are Your words to my taste—sweeter than honey in my mouth!"* (Psalm 119:103; Latin: *eloquia*, words)
+*"How sweet are Your words to my taste—sweeter than honey in my mouth!"* (Psalm 119:103)
 
 Swipe through Bible verses, one per screen. Free, without ads, accounts or tracking. The whole Bible is in the app, so it works offline.
 
@@ -18,12 +18,12 @@ If the phone finds nothing, a firewall or the Wi-Fi blocks the connection.
 | `npm run check` | Types and tests |
 | `./build-apk.sh` | Builds the app file for Android phones into `build/` |
 | `npm run bible` | Downloads the text again and rebuilds the database |
-| `.tools/art/bin/python -B tools/art/make.py` | Draws the backgrounds again (Python with numpy and pillow) |
+| `.tools/art/bin/python -B tools/art/make.py` | Draws all 362 scenes again (Python with numpy and pillow) |
 | `.tools/art/bin/python -B tools/art/icons.py crownring` | Draws all icon drafts and puts the one named `crownring` into the app |
 | `node tools/review-feed.mts --all` | Prints every verse of the feed, without `--all` only doubtful ones |
 
 - `data/feed.txt`: which verses appear. Edit it, then run `npm run bible -- --offline`.
-- `src/feed/choose.ts`: which words of a verse call which picture. `tools/art/`: the drawings.
+- `tools/art/scenes_*.py`: one function for every scene, drawn as block print and as pixel art. `src/feed/choose.ts`: which picture a verse gets.
 - `src/app/`: the screens. `src/feed/`: the swipe page. `src/db/`: Bible and saved verses, in two separate files.
 
 ## Licence and sources
