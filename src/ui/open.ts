@@ -6,4 +6,5 @@ export function openVerse(v: Range) {
 }
 /** Swipes through the whole Bible, from a verse or from where it was left. */
 export const openScroll = (from?: number) => router.push({ pathname: '/scroll', params: from ? { from } : {} });
-export const openChapter = (book: number, chapter: number) => router.push({ pathname: '/read', params: { book, chapter } });
+/** `at` is the verse to go on with. Other than in `openVerse` it is not marked. */
+export const openChapter = (book: number, chapter: number, at?: number) => router.push({ pathname: '/read', params: at ? { book, chapter, at } : { book, chapter } });

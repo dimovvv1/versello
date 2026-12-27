@@ -1,29 +1,57 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readChapter } from '../db/bible';
-import { writeLastChapter } from '../db/user';
+import { countChapter, writeReading } from '../db/user';
 import { useApp } from '../state';
 import { openScroll } from '../ui/open';
 import { IconButton } from '../ui/parts';
 import { bold, serif } from '../ui/theme';
 
+/** A chapter that fits on the screen cannot be scrolled to its end. It counts as read after this time. */
+const SHORT = 10_000;
+
 export default function Read() {
   const { bible, user, books, saved, save, share, nameOf, scale, colors: { accent, card, ink, line, paper, soft, tint, chosen: strong } } = useApp(), inset = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ book: string; chapter: string; first?: string; last?: string }>();
+  const params = useLocalSearchParams<{ book: string; chapter: string; first?: string; last?: string; at?: string }>();
   // A link can hold anything, so everything is brought into range.
   const book = books[Math.min(Math.max(Number(params.book) || 1, 1), books.length) - 1], chapter = Math.min(Math.max(Number(params.chapter) || 1, 1), book.chapters);
-  const first = Number(params.first) || 0, last = Number(params.last) || first;
-  const verses = useMemo(() => readChapter(bible, book.id, chapter), [bible, book, chapter]);
+  const first = Number(params.first) || 0, last = Number(params.last) || first, wanted = first || Number(params.at) || 1;
+  const verses = useMemo(() => readChapter(bible, book.id, chapter), [bible, book, chapter]), start = Math.min(Math.max(Math.trunc(wanted), 1), verses[verses.length - 1].id % 1000);
   const [chosen, setChosen] = useState<number>(), scroll = useRef<ScrollViewInstance>(null), moved = useRef(false);
 
-  useEffect(() => { writeLastChapter(user, book.id * 1000 + chapter); setChosen(undefined); moved.current = false; }, [user, book, chapter, first]);
+  const key = book.id * 1000 + chapter, opened = `${key}-${first}-${start}`;
+  // Where each verse ends on the page, how high the window is, the verse at the top and whether this opening was counted.
+  const page = useRef({ spots: new Map<number, number>(), height: 0, top: start, counted: false });
+  const shown = useRef('');
+  if (shown.current !== opened) { shown.current = opened; page.current = { spots: new Map(), height: page.current.height, top: start, counted: false }; moved.current = false; }
+  useEffect(() => setChosen(undefined), [opened]);
+
+  const reached = useCallback((bottom: number) => {
+    const { spots, counted } = page.current, end = spots.get(verses[verses.length - 1].id % 1000);
+    if (counted || end === undefined || bottom < end - 4) return;
+    page.current.counted = true;
+    countChapter(user, key);
+  }, [user, key, verses]);
+  // Also when coming back from another page: the last place is the one looked at last.
+  useFocusEffect(useCallback(() => {
+    writeReading(user, key * 1000 + page.current.top);
+    const timer = setTimeout(() => reached(page.current.height), SHORT);
+    return () => clearTimeout(timer);
+    // `opened` is not used inside, but every opening starts the clock again.
+  }, [user, key, reached, opened]));
+  /** Only after a finger moved the page. Jumping to a verse that was searched for reads nothing. */
+  const rested = ({ nativeEvent: { contentOffset: { y }, layoutMeasurement } }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const top = verses.find(v => (page.current.spots.get(v.id % 1000) ?? 0) > y + 24);
+    if (top && top.id % 1000 !== page.current.top) { page.current.top = top.id % 1000; writeReading(user, top.id); }
+    reached(y + layoutMeasurement.height);
+  };
 
   const before = chapter > 1 ? [book, chapter - 1] as const : book.id > 1 ? [books[book.id - 2], books[book.id - 2].chapters] as const : undefined;
   const after = chapter < book.chapters ? [book, chapter + 1] as const : book.id < books.length ? [books[book.id], 1] as const : undefined;
-  const go = (to: typeof before) => { if (to) router.setParams({ book: to[0].id, chapter: to[1], first: undefined, last: undefined } as any); };
+  const go = (to: typeof before) => { if (to) router.setParams({ book: to[0].id, chapter: to[1], first: undefined, last: undefined, at: undefined } as any); };
   const savedAs = (id: number) => saved.find(s => s.first <= id && id <= s.last);
   const range = chosen !== undefined ? savedAs(chosen) ?? { first: chosen, last: chosen } : undefined, isSaved = chosen !== undefined && !!savedAs(chosen);
 
@@ -32,14 +60,20 @@ export default function Read() {
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: line }}>
         <IconButton icon="arrow-back" label="Back" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.replace('/bible'))} />
         <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: bold, fontSize: 19, color: ink }}>{book.name} {chapter}</Text>
-        <IconButton icon="albums-outline" label="Scroll from here" color={ink} onPress={() => openScroll(book.id * 1_000_000 + chapter * 1000 + ((chosen ?? 0) % 1000 || first || 1))} />
+        <IconButton icon="albums-outline" label="Scroll from here" color={ink} onPress={() => openScroll(book.id * 1_000_000 + chapter * 1000 + ((chosen ?? 0) % 1000 || page.current.top))} />
         <IconButton icon="text" label="Text size and look" color={ink} onPress={() => router.push('/settings')} />
       </View>
-      <ScrollView key={`${book.id}-${chapter}-${first}`} ref={scroll} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 40, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
+      <ScrollView key={opened} ref={scroll} onLayout={e => { page.current.height = e.nativeEvent.layout.height; }} onScrollEndDrag={rested} onMomentumScrollEnd={rested} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 40, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
         {verses.map(({ id, text, heading }) => {
           const n = id % 1000, marked = n >= first && n <= last && first > 0;
           return (
-            <View key={id} onLayout={n === first ? e => { if (!moved.current) { moved.current = true; scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 90), animated: false }); } } : undefined}>
+            <View key={id} onLayout={({ nativeEvent: { layout: { y, height } } }) => {
+              page.current.spots.set(n, y + height);
+              if (n !== start || moved.current) return;
+              moved.current = true;
+              // A verse that was searched for shows a little of what comes before it.
+              if (n > 1) scroll.current?.scrollTo({ y: Math.max(0, y - (first ? 90 : 12)), animated: false });
+            }}>
               {heading && <Text style={{ fontFamily: serif, fontSize: 15 * scale, lineHeight: 23 * scale, color: soft, paddingHorizontal: 8, paddingBottom: 10 }}>{heading}</Text>}
               {text === null
                 ? <Text style={{ fontFamily: serif, fontSize: 14 * scale, lineHeight: 22 * scale, color: soft, paddingHorizontal: 8, paddingVertical: 6 }}>{n}  This translation leaves out verse {n}, because the oldest manuscripts do not contain it.</Text>

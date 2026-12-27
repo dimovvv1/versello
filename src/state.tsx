@@ -1,17 +1,20 @@
 import * as Haptics from 'expo-haptics';
+import Constants from 'expo-constants';
 import { Directory, File } from 'expo-file-system';
 import { defaultDatabaseDirectory, openDatabaseSync, useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Appearance, Platform, Share, useColorScheme } from 'react-native';
+import { Appearance, AppState, Platform, Share, useColorScheme } from 'react-native';
 import { readBooks, readText, reference } from './db/bible';
 import { BIBLE_NAME } from './db/bibleFile';
 import type { Book } from './db/query';
-import { prepareUser, readSaved, readSetting, savedKey, setSaved, writeSetting, type Range } from './db/user';
+import { prepareUser, readSaved, readSetting, readUpdate, savedKey, setSaved, writeSetting, writeUpdate, type Range } from './db/user';
 import { BACKS, type Back } from './feed/choose';
 import { BLACK, DARK, LIGHT, LOOKS, NORMAL, SIZES, type Colors, type Look } from './ui/theme';
+import { askForUpdate, isDue, newerThan } from './update';
 
 type State = { bible: SQLiteDatabase; user: SQLiteDatabase; books: Book[]; saved: Range[]; keys: Set<string>; save: (verse: Range, how?: 'add' | 'remove') => void; share: (verse: Range) => void; nameOf: (verse: Range) => string;
-  colors: Colors; dark: boolean; look: Look; setLook: (look: Look) => void; back: Back; setBack: (back: Back) => void; size: number; scale: number; setSize: (size: number) => void };
+  colors: Colors; dark: boolean; look: Look; setLook: (look: Look) => void; back: Back; setBack: (back: Back) => void; size: number; scale: number; setSize: (size: number) => void;
+  update: ReturnType<typeof newerThan>; hideUpdate: () => void; updates: boolean; setUpdates: (on: boolean) => void; checkUpdate: () => Promise<boolean> };
 const Context = createContext<State | null>(null);
 
 /** The two databases, the saved verses and the settings, shared by all screens. */
@@ -42,7 +45,21 @@ export function StateProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => { if (Platform.OS !== 'web') Appearance.setColorScheme(look === 'system' ? 'unspecified' : look === 'light' ? 'light' : 'dark'); }, [look]);
   const phone = useColorScheme(), dark = look === 'black' || (look === 'system' ? phone : look) === 'dark', colors = look === 'black' ? BLACK : dark ? DARK : LIGHT, scale = SIZES[size];
 
-  const state = useMemo(() => ({ bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, back, setBack, size, scale, setSize }), [bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, back, setBack, size, scale, setSize]);
+  const version = Constants.expoConfig?.version, [update, setUpdate] = useState(() => newerThan(version, user)), [updates, chooseUpdates] = useState(() => readSetting(user, 'updates', 2, 1) === 1);
+  const setUpdates = useCallback((on: boolean) => { chooseUpdates(on); writeSetting(user, 'updates', on ? 1 : 0); }, [user]);
+  const checkUpdate = useCallback(async () => { const answered = await askForUpdate(user); if (answered) setUpdate(newerThan(version, user)); return answered; }, [user, version]);
+  const hideUpdate = useCallback(() => { if (update) { setUpdate({ ...update, hidden: true }); writeUpdate(user, { hidden: update.number }); } }, [user, update]);
+  // Once a day, a moment after the app was opened, so the start stays quick.
+  useEffect(() => {
+    if (!updates || Platform.OS === 'web') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => { clearTimeout(timer); if (isDue(readUpdate(user).checked, Date.now())) timer = setTimeout(checkUpdate, 3000); };
+    look();
+    const active = AppState.addEventListener('change', state => { if (state === 'active') look(); else clearTimeout(timer); });
+    return () => { clearTimeout(timer); active.remove(); };
+  }, [updates, user, checkUpdate]);
+
+  const state = useMemo(() => ({ bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, back, setBack, size, scale, setSize, update, hideUpdate, updates, setUpdates, checkUpdate }), [bible, user, books, saved, keys, save, share, nameOf, colors, dark, look, setLook, back, setBack, size, scale, setSize, update, hideUpdate, updates, setUpdates, checkUpdate]);
   return <Context value={state}>{children}</Context>;
 }
 /** An app update can bring a new Bible file. The one before would stay on the phone, 7 MB each time. The file with the saved verses has another name. */

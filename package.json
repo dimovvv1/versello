@@ -1,6 +1,6 @@
 {
   "name": "versello",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/lora": "^0.4.2",
@@ -36,6 +36,14 @@
     "web": "expo start --web",
     "bible": "node tools/build-bible.mts",
     "check": "tsc --noEmit && node --test tests/*.test.mts"
+  },
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "expo-glass-effect",
+        "react-native-gesture-handler"
+      ]
+    }
   },
   "private": true
 }

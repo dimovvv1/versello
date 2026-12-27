@@ -13,7 +13,9 @@ if [[ $key != test && ! -f $key/eloquia.p12 ]]; then echo "No signing key in $ke
 . ./env.sh
 npx expo prebuild --platform android --no-install
 cd android
-nice ./gradlew :app:assembleRelease --no-daemon --max-workers=6 --console=plain -PreactNativeArchitectures=$abi
+# Smaller file: native code is stored compressed, unused resources and the part for moving GIF pictures are left out.
+smaller="-Pexpo.useLegacyPackaging=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true -Pexpo.gif.enabled=false"
+nice ./gradlew :app:assembleRelease --no-daemon --max-workers=6 --console=plain -PreactNativeArchitectures=$abi $smaller
 cd ..
 version=$(node -p "require('./app.json').expo.version")
 mkdir -p build

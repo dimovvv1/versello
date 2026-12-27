@@ -7,7 +7,8 @@
 
 ## What it does
 - **Verses:** 2,210 chosen verses in mixed order, one per page. Swipe up for the next one. The app continues where you stopped.
-- **The whole Bible:** all 66 books, as text by chapter or verse by verse from Genesis to Revelation.
+- **The whole Bible:** all 66 books, as text by chapter or verse by verse from Genesis to Revelation. The Bible page takes you back to where you were last.
+- **Your progress:** a chapter read to its end turns brown, gold when you read it again. The name of a book turns brown when every chapter was read, and gold when every chapter was read three times.
 - **Search:** words in any form ("loving" also finds "loved") or places like `John 3:16`, `ps 23` or `1 cor 13:4`.
 - **Save and share:** keep verses in a list, or send them with any app on your phone. Tapping a verse twice saves it too.
 - **Reading comfort:** five text sizes, a light, a dark and a black look for AMOLED screens.
@@ -24,10 +25,12 @@ No image files were drawn by hand or taken from elsewhere: small Python programs
 2. Open the file. Android asks once whether your browser may install apps. Allow it.
 3. Tap **Install**. New versions install over the old one and keep your saved verses.
 
-It needs Android 7.0 or newer. The app is not in the Play Store, so updates don't come by themselves. An iPhone version doesn't exist yet.
+It needs Android 7.0 or newer. The app is not in the Play Store, so updates don't install by themselves. From version 2.1.0 on, the app tells you when there is a new one. An iPhone version doesn't exist yet.
 
 ## Privacy
-Versello has no accounts, ads, analytics or servers. Saved verses, settings and your place in the Bible stay on your phone. The whole Bible is part of the app, so it works without internet. Android lists the permissions for internet, which the app framework adds and Versello doesn't use, and for vibration.
+Versello has no accounts, ads, analytics or servers. Saved verses, settings, your place in the Bible and what you have read stay on your phone. The whole Bible is part of the app, so it works without internet.
+
+The app uses the internet for one thing: once a day it asks GitHub for the number of the newest version. Like every website, GitHub sees your internet address then. The app sends nothing else about you, and you can switch this off under Settings → Updates. Android lists the permissions for internet and for vibration.
 
 ## Build it yourself
 You need Linux or macOS, [Node.js](https://nodejs.org) 26, and for the app file Java 17 and the Android SDK (`JAVA_HOME` and `ANDROID_HOME` must be set).
@@ -48,7 +51,7 @@ SIGNING_KEY=test ./build-apk.sh       # the app file, in build/
 |---|---|
 | `src/app/` | The screens |
 | `src/feed/` | The swipe pages: movement, text size, choice of pictures |
-| `src/db/` | The Bible (read only) and your saved verses, in two separate files |
+| `src/db/` | The Bible (read only) and your saved verses and progress, in two separate files |
 | `data/feed.txt` | The chosen verses. Run `npm run bible -- --offline` after changing it |
 | `tools/art/` | The drawings: one function per scene in `scenes_*.py`, drawn in both styles by `kit.py` |
 | `tests/` | The tests |

@@ -9,8 +9,10 @@ import { BLACKOUT, sceneAt, SCENES } from '../src/feed/scenes.ts';
 import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor, storiesOfBook, storiesOfChapter } from '../src/feed/choose.ts';
 import { createOrder } from '../src/feed/shuffle.ts';
 import { findPlace, toSearch } from '../src/db/query.ts';
-import { prepareUser, readLastChapter, readPlace, readSaved, readScroll, readSetting, savedKey, setSaved, writeLastChapter, writePosition, writeScroll, writeSetting } from '../src/db/user.ts';
+import { prepareUser, readLastChapter, readPlace, readSaved, readScroll, readLastPlace, countChapter, readProgress, readSetting, readUpdate, savedKey, setSaved, writePosition, writeReading, writeScroll, writeSetting, writeUpdate } from '../src/db/user.ts';
 import { CLOSE, createPages, MOST, OPEN, readBooks, readChapter, readFeed, readText, search } from '../src/db/bible.ts';
+import { bookLevel, chapterLevel, finished } from '../src/progress.ts';
+import { askForUpdate, isDue, newerThan, versionName, versionNumber } from '../src/update.ts';
 import { font } from '../tools/font.mts';
 
 /** Gives Node's own SQLite the few functions of expo-sqlite that the app uses. */
@@ -61,6 +63,7 @@ test('text is readable on every background', () => {
   [...SCENES, ...BLACKOUT].forEach((s, i) => { for (const sky of s.sky) for (const ink of [s.ink, s.soft]) assert.ok(contrast(sky, ink) >= 4.5, `scene ${i} ${sky} ${ink} ${contrast(sky, ink).toFixed(2)}`); });
   for (const [name, c] of Object.entries({ LIGHT, DARK, BLACK })) for (const back of ['paper', 'card', 'tint'] as const) for (const ink of ['ink', 'soft', 'accent'] as const) assert.ok(contrast(c[back], c[ink]) >= 4.5, `${name} ${ink} on ${back} ${contrast(c[back], c[ink]).toFixed(2)}`);
   for (const c of [LIGHT, DARK, BLACK]) for (const ink of ['ink', 'accent'] as const) assert.ok(contrast(c.chosen, c[ink]) >= 4.4, `chosen ${ink} ${contrast(c.chosen, c[ink]).toFixed(2)}`);
+  for (const c of [LIGHT, DARK, BLACK]) assert.ok(contrast(c.gold, c.goldInk) >= 7);
 });
 test('ten verses in a row have ten different backgrounds', () => {
   for (let p = 0; p < 50; p++) assert.equal(new Set(Array.from({ length: 10 }, (_, i) => sceneAt(p + i))).size, 10);
@@ -110,7 +113,7 @@ test('place and saved verses survive a restart and are independent of the Bible 
   assert.deepEqual(readPlace(db), { seed: place.seed, position: 712 });
   assert.deepEqual(readSaved(db).map(savedKey), [savedKey(feed[3])]);
   assert.equal(readLastChapter(db), undefined);
-  await writeLastChapter(db, 43003);
+  await writeReading(db, 43003016);
   assert.equal(readLastChapter(db), 43003);
   assert.equal(readScroll(db), undefined); await writeScroll(db, 1003004); assert.equal(readScroll(db), 1003004); assert.equal(readPlace(db).position, 712);
   assert.equal(readSetting(db, 'size', 5, 1), 1);
@@ -187,4 +190,56 @@ test('scrolling goes through the whole Bible in order and every verse fits', () 
 test('the list of places never runs out while there are verses', () => {
   assert.deepEqual(windowAt(0, 31086), { first: 0, end: AHEAD }); assert.deepEqual(windowAt(31085, 31086), { first: 31085 - BEHIND, end: 31086 });
   for (let place = 31085, steps = 0; place > 0; steps++) { const w = windowAt(place, 31086); assert.ok(w.first < place && w.end > place && steps < 400); place = w.first; }
+});
+
+test('continuing goes to where the person was last, reading or scrolling', async () => {
+  const db = expo(new DatabaseSync(':memory:'));
+  prepareUser(db);
+  assert.equal(readLastPlace(db), undefined);
+  // What 2.0.0 left behind: no word about which came last.
+  await db.runAsync("INSERT INTO state VALUES ('scroll', 1003004)");
+  assert.deepEqual(readLastPlace(db), { scrolling: true, verse: 1003004 });
+  await db.runAsync("INSERT INTO state VALUES ('chapter', 43003)");
+  assert.deepEqual(readLastPlace(db), { scrolling: false, verse: 43003001 });
+  await writeReading(db, 19023004); assert.deepEqual(readLastPlace(db), { scrolling: false, verse: 19023004 });
+  await writeScroll(db, 66001002); assert.deepEqual(readLastPlace(db), { scrolling: true, verse: 66001002 });
+  await writeReading(db, 19023005); prepareUser(db); assert.deepEqual(readLastPlace(db), { scrolling: false, verse: 19023005 });
+  assert.equal(readScroll(db), 66001002);
+});
+test('chapters are counted once a minute and colour their squares and books', async () => {
+  const db = expo(new DatabaseSync(':memory:')), now = Date.now();
+  prepareUser(db);
+  await countChapter(db, 43003, now); await countChapter(db, 43003, now + 59_000);
+  assert.deepEqual([...readProgress(db)], [[43003, 1]]);
+  await countChapter(db, 43003, now + 60_000); await countChapter(db, 1001, now);
+  prepareUser(db);
+  assert.equal(readProgress(db).get(43003), 2); assert.equal(readProgress(db).get(1001), 1);
+  // A clock that was set back does not stop the counting.
+  await countChapter(db, 43003, now - 9e9); assert.equal(readProgress(db).get(43003), 3);
+  assert.deepEqual([0, 1, 2, 3].map(chapterLevel), [0, 1, 2, 2]);
+  assert.deepEqual([[0], [1], [2], [3], [1, 0, 5], [1, 1, 9], [3, 2, 3], [3, 3, 4]].map(bookLevel), [0, 1, 1, 2, 0, 1, 1, 2]);
+});
+test('swiping past the last verse finishes a chapter, starting there or going back does not', () => {
+  const pages = createPages(app, books), chapter = (p: number) => Math.floor(pages.verseAt(p).first / 1000), end = pages.placeOf(1001031), go = (a: number, b: number) => finished(a, b, pages.total, chapter);
+  assert.deepEqual(go(end - 1, end), [1001]); assert.deepEqual(go(end - 2, end + 1), [1001]);
+  assert.deepEqual(go(end, end), []); assert.deepEqual(go(end, end + 1), []); assert.deepEqual(go(end + 1, end), []); assert.deepEqual(go(0, end), []);
+  assert.deepEqual(go(pages.total - 2, pages.total - 1), [66022]);
+  const all = new Set<number>(); for (let p = 1; p < pages.total; p++) for (const c of go(p - 1, p)) all.add(c);
+  assert.equal(all.size, 1189);
+});
+test('a new version is noticed, a strange answer or no internet changes nothing', async () => {
+  const db = expo(new DatabaseSync(':memory:')), answer = (tag_name: unknown, ok = true) => (async () => ({ ok, json: async () => ({ tag_name }) })) as any;
+  prepareUser(db);
+  assert.equal(versionNumber('v2.1.0'), 2001000); assert.equal(versionName(2010003), '2.10.3'); assert.ok(versionNumber('2.10.0')! > versionNumber('2.9.9')!);
+  assert.equal(newerThan('2.1.0', db), undefined);
+  for (const bad of ['v3', 'nightly', '', null, undefined, 7, 'v3.0.0-beta', {}]) assert.equal(await askForUpdate(db, 5, answer(bad)), false);
+  assert.equal(await askForUpdate(db, 5, answer('v9.0.0', false)), false);
+  assert.equal(await askForUpdate(db, 5, (async () => { throw new Error('offline'); }) as any), false);
+  assert.equal(await askForUpdate(db, 5, (async () => ({ ok: true, json: async () => null })) as any), false);
+  assert.deepEqual(readUpdate(db), { newest: undefined, checked: undefined, hidden: undefined });
+  assert.equal(await askForUpdate(db, 1000, answer('v2.1.0')), true); assert.equal(newerThan('2.1.0', db), undefined); assert.equal(newerThan('2.2.0', db), undefined);
+  await askForUpdate(db, 1000, answer('v2.2.0')); assert.deepEqual(newerThan('2.1.0', db), { number: 2002000, name: '2.2.0', hidden: false });
+  await writeUpdate(db, { hidden: 2002000 }); assert.equal(newerThan('2.1.0', db)!.hidden, true);
+  await askForUpdate(db, 1000, answer('v2.3.0')); assert.equal(newerThan('2.1.0', db)!.hidden, false); assert.equal(newerThan('2.3.0', db), undefined);
+  const day = 86_400_000; assert.deepEqual([isDue(undefined, 0), isDue(0, day - 1), isDue(0, day), isDue(5 * day, 0)], [true, false, true, true]);
 });

@@ -6,13 +6,14 @@ export type Verse = { first: number; last: number; text: string; reference: stri
 
 /** All verses of the feed. A few hundred short texts, so they are read once and scrolling never waits for the database. */
 export function readFeed(bible: SQLiteDatabase): Verse[] {
-  const rows = bible.getAllSync<{ first: number; last: number; name: string; text: string }>(
-    `SELECT f.first, f.last, b.name, v.text FROM feed f JOIN verses v ON v.id BETWEEN f.first AND f.last JOIN books b ON b.id = f.first / 1000000 ORDER BY v.id`);
+  // One long text instead of 2,300 rows: handing over single rows took a quarter of the start.
+  const rows: [first: number, last: number, name: string, text: string][] = JSON.parse(bible.getFirstSync<{ list: string }>(
+    `SELECT json_group_array(json_array(first, last, name, text)) AS list FROM (SELECT f.first, f.last, b.name, v.text FROM feed f JOIN verses v ON v.id BETWEEN f.first AND f.last JOIN books b ON b.id = f.first / 1000000 ORDER BY v.id)`)!.list);
   const feed: Verse[] = [];
-  for (const row of rows) {
+  for (const [first, last, name, text] of rows) {
     const previous = feed[feed.length - 1];
-    if (previous?.first === row.first) previous.text += ' ' + row.text;
-    else feed.push({ first: row.first, last: row.last, text: row.text, reference: reference(row.name, row.first, row.last) });
+    if (previous?.first === first) previous.text += ' ' + text;
+    else feed.push({ first, last, text, reference: reference(name, first, last) });
   }
   for (const verse of feed) verse.text = closeQuotes(verse.text);
   return feed;

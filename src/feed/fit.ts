@@ -38,6 +38,7 @@ export function fit(text: string, width: number, height: number, scale = 1) {
 
 /** A verse can open or close a quotation that runs over several verses. On a card of its own it gets both marks. */
 export function closeQuotes(text: string) {
+  if (!/[“”]/.test(text)) return text;
   let open = 0, missing = 0;
   for (const c of text) {
     if (c === '“') open++;
