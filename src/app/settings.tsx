@@ -63,6 +63,9 @@ export default function Settings() {
         </Part>
         <Part title="About">
           <Text style={{ fontFamily: serif, fontSize: 15, lineHeight: 23, color: soft }}>Eloquia {Constants.expoConfig?.version}. Free, without ads, accounts or tracking. Everything works without internet.{'\n\n'}Bible text: Berean Standard Bible, public domain.</Text>
+          <Pressable onPress={() => router.push('/licences')} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <Text style={{ fontFamily: bold, fontSize: 15, color: accent }}>Licences</Text>
+          </Pressable>
         </Part>
       </ScrollView>
     </View>

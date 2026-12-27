@@ -1,5 +1,5 @@
 # Progress of Eloquia
-Start here in a new session. State of 27 December 2026: **version 1.5.0 (versionCode 8) is finished, committed on `main` and was sent to the owner** (`build/Eloquia-1.5.0.zip`). Nothing is published, the repository has no remote.
+Start here in a new session. State of 27 December 2026: **version 1.5.1 (versionCode 9) is built** (`build/Eloquia-1.5.1.zip`): own signing key, package name `app.eloquia`, licences page. The owner likes 1.5.0 on their phone ("feels amazing"). Nothing is published, the repository has no remote.
 
 Eloquia is a free Bible app without ads, accounts or tracking: swipe through verses, one per page. It works offline. Android first, iPhone maybe later, publishing on GitHub is the goal.
 
@@ -10,11 +10,10 @@ Eloquia is a free Bible app without ads, accounts or tracking: swipe through ver
 - **Settings:** text size, look (like phone, light, dark, black for AMOLED), background (Bible stories, pixel art, landscapes).
 
 ## Next
-1. **Feedback from the owner's phone on 1.5.0:** is the bottom bar high enough, does scrolling the Bible feel right, do the pictures suit the verses? Only 1.0.0 to 1.3.0 are known to have been used there.
-2. **Own signing key**, kept out of the repository and backed up. In the same step change the package name `app.biblescroll.prototype`. Test versions must then be removed once, which deletes their saved verses, so tell the owner before.
-3. **Licence:** `LICENSE` (MIT, holder "The Eloquia authors", the owner can still change the name) and the README are written. Still missing: a licences page in the app, because Lora (SIL Open Font License) and the MIT parts ask for their text to go with every copy, also the APK.
-4. **Name:** check Eloquia in TMview (trademarks). No app with this name in Google Play or the App Store in nine countries. eloquia.com is a language school in Frankfurt.
-5. **GitHub**, only after a separate yes: the owner makes the public repository, a workflow builds the signed APK. The name and email in the old commits become visible, so ask first.
+1. **More pictures?** The owner asked what 10 pictures per Bible book in both styles would cost: 1,320 designs (3,080 files), about 90 MB more, hardly slower. Waiting for their decision.
+2. **Key backup:** the owner must copy `~/Eloquia-key` to a place outside this computer. Not confirmed yet.
+3. **Name:** check Eloquia in TMview (trademarks). No app with this name in Google Play or the App Store in nine countries. eloquia.com is a language school in Frankfurt.
+4. **GitHub**, only after a separate yes: the owner makes the public repository, a workflow builds the signed APK. The name and email in the old commits become visible, so ask first.
 
 Ideas for later, not promised: pixel font for the pixel theme, sharing a verse as a picture, daily verse, topics, reading plans, audio, widget, more translations and languages (Bulgarian: rights of the 1940 text are unclear).
 
@@ -26,11 +25,12 @@ Ideas for later, not promised: pixel font for the pixel theme, sharing a verse a
 - Always `. ./env.sh` first. `npm run check` runs types and tests, `npm run bible -- --offline` is needed after changing `data/feed.txt`.
 - **New version:** raise `version` (`app.json`, `package.json`, the first two places in `package-lock.json`, by hand and not with a search over the file) and `versionCode`. Then `./build-apk.sh small` (about 2.5 minutes, one build at a time) and zip the APK for the chat (limit 30 MB).
 - **Virtual phone:** `./build-apk.sh emulator`, the phone file crashes there. Make an AVD in `.cache/avd` (`ANDROID_AVD_HOME`, image `system-images;android-35;google_apis;x86_64`, 1080x2340, density 440) and start `.tools/android/emulator/emulator -avd NAME -no-window -no-audio -no-snapshot -gpu swiftshader_indirect`. `.cache/ui.py` finds and taps things by their text. Pages open directly: `adb shell "am start -a android.intent.action.VIEW -d 'eloquia:///scroll?from=43003016'"` (book, chapter, verse). Afterwards stop it, delete the AVD and the `~/.android` folder that adb creates, if only adb's own files are in it.
+- **Licences page:** `src/licences.ts` is written by `node tools/licences.mts`, which reads the last build. Run it after changing packages, then build again. Android libraries are listed by hand in that script.
 - **Drawings:** `.tools/art` is a Python with numpy and pillow. `tools/art/make.py` draws the backgrounds, `tools/art/icons.py crownring` the icon.
 
 | Where | What |
 |---|---|
-| `src/app/` | Screens: tabs, `read.tsx`, `scroll.tsx`, `settings.tsx` |
+| `src/app/` | Screens: tabs, `read.tsx`, `scroll.tsx`, `settings.tsx`, `licences.tsx` |
 | `src/feed/` | Swipe pages: `Swiper`, `Feed`, `Card`, `Backdrop`, `choose.ts` (words and pictures), `pager.ts` (movement), `fit.ts` (text size) |
 | `src/db/` | Bible (read only) and `user.db` (saved verses, places, settings) |
 | `data/feed.txt` | The chosen verses |
@@ -55,6 +55,7 @@ Ideas for later, not promised: pixel font for the pixel theme, sharing a verse a
 
 ## Watch
 - `npm audit`: 3 moderate findings in Expo's own build tools (minimatch), not in the app. Don't "fix --force", it downgrades Expo.
-- The APK is signed with Expo's public test key.
+- **Signing key:** `~/Eloquia-key` (`eloquia.p12`, `password.txt`), never into the repository. `build-apk.sh` uses it by itself. If it is lost, no update can be installed over an older version. Certificate SHA-256 starts with `C2:72:8A:9C`.
+- 1.5.0 and older had another package name and Expo's test key: they stay on the phone next to the new app, saved verses are not carried over.
 - The browser version needs special headers and is only for tests.
 - Android tools (Java 17, SDK, emulator) are in `.tools/`, their Google licence was accepted for the build. `.tools`, `.cache`, `build` and `android` are not in Git.
