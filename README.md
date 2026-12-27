@@ -1,32 +1,69 @@
-# Versello
+<p align="center"><img src="assets/icon.png" width="128" alt="Versello icon: a cross inside a crown of thorns"></p>
+<h1 align="center">Versello</h1>
+<p align="center"><b>Swipe through the Bible, one verse at a time.</b><br>Free, offline, without ads, accounts or tracking.</p>
+<p align="center"><a href="https://github.com/dimovvv1/versello/releases/latest"><b>Download for Android</b></a></p>
 
-*"How sweet are Your words to my taste—sweeter than honey in my mouth!"* (Psalm 119:103)
+<p align="center"><img src="docs/screens.webp" alt="Six screens of the app: John 3:16 and Daniel 6:22 with block prints, Genesis 7 in pixel art, Genesis 28 on black, Psalm 23 as text, and the search"></p>
 
-Swipe through Bible verses, one per screen. Free, without ads, accounts or tracking. The whole Bible is in the app, so it works offline.
+## What it does
+- **Verses:** 2,210 chosen verses in mixed order, one per page. Swipe up for the next one. The app continues where you stopped.
+- **The whole Bible:** all 66 books, as text by chapter or verse by verse from Genesis to Revelation.
+- **Search:** words in any form ("loving" also finds "loved") or places like `John 3:16`, `ps 23` or `1 cor 13:4`.
+- **Save and share:** keep verses in a list, or send them with any app on your phone. Tapping a verse twice saves it too.
+- **Reading comfort:** five text sizes, a light, a dark and a black look for AMOLED screens.
 
-**State: prototype.** Works: swiping, all 66 books by chapter, scrolling through the whole Bible in order, search in the whole Bible (words or a place like `John 3:16`), saving and sharing verses, the list of saved verses, continuing where you stopped, text size, light, dark and black (AMOLED) look, three kinds of backgrounds (Bible stories, pixel art, landscapes).
+## A picture for every story
+362 scenes, from the first light in Genesis to the river of life in Revelation. Every book has its own, and a verse gets one that belongs to its chapter, its book or its words. Each scene exists as **block print** and as **pixel art**. If you like it calmer, choose the plain landscapes.
 
-## Try it on an Android phone
-1. Install **Expo Go** from the Play Store. Phone and computer must be in the same Wi-Fi.
-2. Run `./start.sh --no-dev --minify` in this folder and scan the code with Expo Go.
+<p align="center"><img src="docs/scenes.webp" alt="Six scenes, above as block print, below as pixel art: Noah's ark, Jacob's ladder, Daniel among the lions, the deer of Psalm 42, Gabriel and Mary, the throne with the rainbow"></p>
 
-If the phone finds nothing, a firewall or the Wi-Fi blocks the connection.
+No image files were drawn by hand or taken from elsewhere: small Python programs in [`tools/art`](tools/art) draw all of them.
 
-## Work on it
-| Command (after `. ./env.sh`) | |
+## Install
+1. Open the [latest release](https://github.com/dimovvv1/versello/releases/latest) on your Android phone and download the `.apk` file.
+2. Open the file. Android asks once whether your browser may install apps. Allow it.
+3. Tap **Install**. New versions install over the old one and keep your saved verses.
+
+It needs Android 7.0 or newer. The app is not in the Play Store, so updates don't come by themselves. An iPhone version doesn't exist yet.
+
+## Privacy
+Versello has no accounts, ads, analytics or servers. Saved verses, settings and your place in the Bible stay on your phone. The whole Bible is part of the app, so it works without internet. Android lists the permissions for internet, which the app framework adds and Versello doesn't use, and for vibration.
+
+## Build it yourself
+You need Linux or macOS, [Node.js](https://nodejs.org) 26, and for the app file Java 17 and the Android SDK (`JAVA_HOME` and `ANDROID_HOME` must be set).
+
+```bash
+git clone https://github.com/dimovvv1/versello.git
+cd versello
+. ./env.sh
+npm ci
+npm run bible                         # downloads the Bible text and builds the database
+npm run check                         # types and tests
+SIGNING_KEY=test ./build-apk.sh       # the app file, in build/
+```
+
+`SIGNING_KEY=test` signs with a public test key. Such a file can't be installed over an official release. `./start.sh` starts the app in Expo Go for quick changes.
+
+| Where | What |
 |---|---|
-| `npm run check` | Types and tests |
-| `./build-apk.sh` | Builds the app file for Android phones into `build/` |
-| `npm run bible` | Downloads the text again and rebuilds the database |
-| `.tools/art/bin/python -B tools/art/make.py` | Draws all 362 scenes again (Python with numpy and pillow) |
-| `.tools/art/bin/python -B tools/art/icons.py crownring` | Draws all icon drafts and puts the one named `crownring` into the app |
-| `node tools/review-feed.mts --all` | Prints every verse of the feed, without `--all` only doubtful ones |
+| `src/app/` | The screens |
+| `src/feed/` | The swipe pages: movement, text size, choice of pictures |
+| `src/db/` | The Bible (read only) and your saved verses, in two separate files |
+| `data/feed.txt` | The chosen verses. Run `npm run bible -- --offline` after changing it |
+| `tools/art/` | The drawings: one function per scene in `scenes_*.py`, drawn in both styles by `kit.py` |
+| `tests/` | The tests |
 
-- `data/feed.txt`: which verses appear. Edit it, then run `npm run bible -- --offline`.
-- `tools/art/scenes_*.py`: one function for every scene, drawn as block print and as pixel art. `src/feed/choose.ts`: which picture a verse gets.
-- `src/app/`: the screens. `src/feed/`: the swipe page. `src/db/`: Bible and saved verses, in two separate files.
+To draw the pictures again you need Python with `numpy` and `pillow`: `python tools/art/make.py`.
+
+The app is made with [Expo](https://expo.dev) and React Native in TypeScript, and was written with the help of [Claude Code](https://claude.com/claude-code).
+
+## Found a mistake?
+Please open an [issue](https://github.com/dimovvv1/versello/issues): a verse that makes no sense on its own, a picture that doesn't suit its verse, or something that doesn't work.
 
 ## Licence and sources
-- Code and drawings: MIT, see [LICENSE](LICENSE).
-- Bible text: [Berean Standard Bible](https://berean.bible/terms.htm), public domain.
-- Font: Lora, SIL Open Font License. Icons: Ionicons, MIT. Backgrounds: made for this app by the scripts in `tools/art/`.
+- **Code and drawings:** [MIT](LICENSE)
+- **Bible text:** [Berean Standard Bible](https://berean.bible/terms.htm), public domain
+- **Font:** [Lora](https://github.com/cyrealtype/Lora-Cyrillic), SIL Open Font License
+- **Icons:** [Ionicons](https://ionic.io/ionicons), MIT
+
+The licences of all parts are in the app under Settings → About → Licences.

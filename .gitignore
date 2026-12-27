@@ -44,3 +44,7 @@ yarn-error.*
 /.tools/
 /.cache/
 /build/
+
+# working notes and drafts, only on the computer of the author
+/PROGRESS.md
+/design/
