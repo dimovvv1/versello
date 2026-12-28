@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readChapter } from '../db/bible';
-import { countChapter, writeReading } from '../db/user';
+import { writeReading } from '../db/user';
 import { useApp } from '../state';
 import { openScroll } from '../ui/open';
+import { ChapterHead, Paper, Rule } from '../ui/gold';
 import { IconButton } from '../ui/parts';
 import { bold, serif } from '../ui/theme';
 
@@ -14,7 +15,7 @@ import { bold, serif } from '../ui/theme';
 const SHORT = 10_000;
 
 export default function Read() {
-  const { bible, user, books, saved, save, share, nameOf, scale, colors: { accent, card, ink, line, paper, soft, tint, chosen: strong } } = useApp(), inset = useSafeAreaInsets();
+  const { bible, user, books, chapterRead, saved, save, share, nameOf, scale, colors: { accent, card, ink, line, soft, tint, chosen: strong } } = useApp(), inset = useSafeAreaInsets();
   const params = useLocalSearchParams<{ book: string; chapter: string; first?: string; last?: string; at?: string }>();
   // A link can hold anything, so everything is brought into range.
   const book = books[Math.min(Math.max(Number(params.book) || 1, 1), books.length) - 1], chapter = Math.min(Math.max(Number(params.chapter) || 1, 1), book.chapters);
@@ -24,20 +25,21 @@ export default function Read() {
 
   const key = book.id * 1000 + chapter, opened = `${key}-${first}-${start}`;
   // Where each verse ends on the page, how high the window is, the verse at the top and whether this opening was counted.
-  const page = useRef({ spots: new Map<number, number>(), height: 0, top: start, counted: false });
+  // A verse that was only looked up is not the place to go on from, until the person reads on there (`read`).
+  const page = useRef({ spots: new Map<number, number>(), height: 0, top: start, counted: false, read: !first });
   const shown = useRef('');
-  if (shown.current !== opened) { shown.current = opened; page.current = { spots: new Map(), height: page.current.height, top: start, counted: false }; moved.current = false; }
+  if (shown.current !== opened) { shown.current = opened; page.current = { spots: new Map(), height: page.current.height, top: start, counted: false, read: !first }; moved.current = false; }
   useEffect(() => setChosen(undefined), [opened]);
 
   const reached = useCallback((bottom: number) => {
     const { spots, counted } = page.current, end = spots.get(verses[verses.length - 1].id % 1000);
     if (counted || end === undefined || bottom < end - 4) return;
     page.current.counted = true;
-    countChapter(user, key);
-  }, [user, key, verses]);
+    chapterRead(key);
+  }, [chapterRead, key, verses]);
   // Also when coming back from another page: the last place is the one looked at last.
   useFocusEffect(useCallback(() => {
-    writeReading(user, key * 1000 + page.current.top);
+    if (page.current.read) writeReading(user, key * 1000 + page.current.top);
     const timer = setTimeout(() => reached(page.current.height), SHORT);
     return () => clearTimeout(timer);
     // `opened` is not used inside, but every opening starts the clock again.
@@ -45,7 +47,7 @@ export default function Read() {
   /** Only after a finger moved the page. Jumping to a verse that was searched for reads nothing. */
   const rested = ({ nativeEvent: { contentOffset: { y }, layoutMeasurement } }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const top = verses.find(v => (page.current.spots.get(v.id % 1000) ?? 0) > y + 24);
-    if (top && top.id % 1000 !== page.current.top) { page.current.top = top.id % 1000; writeReading(user, top.id); }
+    if (top && (top.id % 1000 !== page.current.top || !page.current.read)) { page.current.read = true; page.current.top = top.id % 1000; writeReading(user, top.id); }
     reached(y + layoutMeasurement.height);
   };
 
@@ -56,14 +58,16 @@ export default function Read() {
   const range = chosen !== undefined ? savedAs(chosen) ?? { first: chosen, last: chosen } : undefined, isSaved = chosen !== undefined && !!savedAs(chosen);
 
   return (
-    <View style={{ flex: 1, backgroundColor: paper, paddingTop: inset.top }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: line }}>
+    <Paper style={{ paddingTop: inset.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
         <IconButton icon="arrow-back" label="Back" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.replace('/bible'))} />
         <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: bold, fontSize: 19, color: ink }}>{book.name} {chapter}</Text>
         <IconButton icon="albums-outline" label="Scroll from here" color={ink} onPress={() => openScroll(book.id * 1_000_000 + chapter * 1000 + ((chosen ?? 0) % 1000 || page.current.top))} />
         <IconButton icon="text" label="Text size and look" color={ink} onPress={() => router.push('/settings')} />
       </View>
+      <Rule />
       <ScrollView key={opened} ref={scroll} onLayout={e => { page.current.height = e.nativeEvent.layout.height; }} onScrollEndDrag={rested} onMomentumScrollEnd={rested} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 40, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
+        <ChapterHead chapter={chapter} />
         {verses.map(({ id, text, heading }) => {
           const n = id % 1000, marked = n >= first && n <= last && first > 0;
           return (
@@ -100,7 +104,7 @@ export default function Read() {
           <Step to={after} side="right" onPress={() => go(after)} />
         </>}
       </View>
-    </View>
+    </Paper>
   );
 }
 

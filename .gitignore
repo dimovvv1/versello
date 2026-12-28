@@ -48,3 +48,4 @@ yarn-error.*
 # working notes and drafts, only on the computer of the author
 /PROGRESS.md
 /design/
+src/app/test.tsx

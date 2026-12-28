@@ -84,7 +84,7 @@ export function createChooser(verseAt: (place: number) => Text | undefined, inOr
 }
 /** Block prints share one file for dark and black, only the sky behind them changes. */
 export function pictureOf(back: 'story' | 'pixel', story: Story, mood: Mood) {
-  const look = mood === 'black' ? 'black' : mood === 'all' && BY_DAY.has(story) ? 'day' : 'night';
+  const look = mood === 'black' || mood === 'goldblack' ? 'black' : mood === 'all' && BY_DAY.has(story) ? 'day' : 'night';
   return { key: `${back}-${story}-${back === 'story' && look !== 'day' ? 'dark' : look}`, bright: look === 'day' };
 }
 /** The figures reach up to 73 of 120 parts of the width. On short, wide screens the picture sinks, so the text never covers them. */

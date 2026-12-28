@@ -5,7 +5,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createPages } from '../db/bible';
-import { countChapter, readLastChapter, readScroll, writeScroll } from '../db/user';
+import { readLastChapter, readScroll, writeScroll } from '../db/user';
 import { createChooser } from '../feed/choose';
 import { Swiper } from '../feed/Swiper';
 import { finished } from '../progress';
@@ -13,7 +13,7 @@ import { useApp } from '../state';
 
 /** The whole Bible in its own order, one verse per page. Starts at `from` (a verse number) or where it was left. */
 export default function Scroll() {
-  const { bible, user, books, back } = useApp(), inset = useSafeAreaInsets(), focused = useIsFocused();
+  const { bible, user, books, back, chapterRead } = useApp(), inset = useSafeAreaInsets(), focused = useIsFocused();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { pages, start, storyAt } = useMemo(() => {
     const pages = createPages(bible, books);
@@ -22,7 +22,7 @@ export default function Scroll() {
   const here = useRef({ start, place: start });
   if (here.current.start !== start) here.current = { start, place: start };
   const onPlace = (place: number) => {
-    for (const chapter of finished(here.current.place, place, pages.total, p => Math.floor(pages.verseAt(p).first / 1000))) countChapter(user, chapter);
+    for (const chapter of finished(here.current.place, place, pages.total, p => Math.floor(pages.verseAt(p).first / 1000))) chapterRead(chapter);
     here.current.place = place;
     writeScroll(user, pages.verseAt(place).first);
   };

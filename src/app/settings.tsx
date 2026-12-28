@@ -1,28 +1,34 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState, type ReactNode } from 'react';
+import { Linking, Pressable, ScrollView, Switch, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { readFinished } from '../db/user';
 import { readText } from '../db/bible';
 import { Backdrop, inkOf } from '../feed/Backdrop';
 import { BACKS } from '../feed/choose';
 import { useApp } from '../state';
+import { Leaf, Paper, Rule } from '../ui/gold';
 import { IconButton } from '../ui/parts';
-import { bold, LOOKS, serif, SIZES } from '../ui/theme';
+import { bold, GOLD, isGold, LOOKS, serif, SIZES } from '../ui/theme';
 import { DOWNLOAD } from '../update';
 
-const SAMPLE = 19_023_001, SIZE_NAMES = ['Small', 'Normal', 'Large', 'Larger', 'Largest'], LOOK_NAMES = { system: 'Like phone', light: 'Light', dark: 'Dark', black: 'Black' }, BACK_NAMES = { story: 'Bible stories', pixel: 'Pixel art', hills: 'Landscapes' };
+const SAMPLE = 19_023_001, SIZE_NAMES = ['Small', 'Normal', 'Large', 'Larger', 'Largest'], LOOK_NAMES = { system: 'Like phone', light: 'Light', dark: 'Dark', black: 'Black', gold: 'Gold', goldblack: 'Gold on black' }, BACK_NAMES = { story: 'Bible stories', pixel: 'Pixel art', hills: 'Landscapes' };
 
 export default function Settings() {
-  const { bible, look, setLook, dark, back, setBack, size, scale, setSize, colors: { accent, card, ink, line, paper, soft, tint } } = useApp(), inset = useSafeAreaInsets(), mood = look === 'black' ? 'black' : dark ? 'dark' : 'all';
+  const { bible, user, look, setLook, dark, mood, back, setBack, size, scale, setSize, clearWidgets, setClearWidgets, goldSeen, colors: { accent, card, chosen, ink, line, soft, tint } } = useApp(), inset = useSafeAreaInsets(), unlocked = readFinished(user).length >= 3;
+  // The hint on the Bible page leads straight to the looks.
+  const { part } = useLocalSearchParams<{ part?: string }>(), page = useRef<ScrollViewInstance>(null), led = useRef(part !== 'look');
   return (
-    <View style={{ flex: 1, backgroundColor: paper, paddingTop: inset.top }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: line }}>
+    <Paper style={{ paddingTop: inset.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
         <IconButton icon="arrow-back" label="Back" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontFamily: bold, fontSize: 19, color: ink }}>Settings</Text>
         <View style={{ width: 48 }} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: inset.bottom + 32, gap: 32, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
+      <Rule />
+      <ScrollView ref={page} contentContainerStyle={{ padding: 20, paddingBottom: inset.bottom + 32, gap: 32, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
         <Part title="Text size">
           <View style={{ backgroundColor: card, borderWidth: 1, borderColor: line, borderRadius: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', padding: 6, borderBottomWidth: 1, borderBottomColor: line }}>
@@ -52,15 +58,25 @@ export default function Settings() {
           </View>
           <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>Behind the verses on the swipe page. Bible stories and pixel art choose a picture that suits the words of the verse.</Text>
         </Part>
-        <Part title="Look">
+        <Part title="Look" onPlace={y => { if (!led.current) { led.current = true; page.current?.scrollTo({ y: Math.max(0, y - 20), animated: false }); } }}>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {LOOKS.map(l => (
-              <Pressable key={l} onPress={() => setLook(l)} accessibilityRole="radio" accessibilityState={{ checked: look === l }} style={{ flexGrow: 1, flexBasis: '45%', minHeight: 52, paddingHorizontal: 4, borderRadius: 14, borderWidth: look === l ? 2 : 1, borderColor: look === l ? accent : line, backgroundColor: look === l ? tint : card, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: look === l ? bold : serif, fontSize: 15, color: look === l ? accent : ink, textAlign: 'center' }}>{LOOK_NAMES[l]}</Text>
+            {LOOKS.filter(l => !isGold(l) || unlocked).map(l => (
+              <Pressable key={l} onPress={() => setLook(l)} accessibilityRole="radio" accessibilityLabel={`${LOOK_NAMES[l]}${isGold(l) && !goldSeen ? ', new' : ''}`} accessibilityState={{ checked: look === l }} style={{ flexDirection: 'row', gap: 7, flexGrow: 1, flexBasis: '45%', minHeight: 52, paddingHorizontal: 4, borderRadius: 14, borderWidth: look === l ? 2 : 1, borderColor: isGold(l) ? GOLD.gold : look === l ? accent : line, backgroundColor: l === 'goldblack' ? '#000000' : look === l ? tint : card, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {l === 'gold' && <Leaf />}
+                {isGold(l) && (look === l || !goldSeen) && <Ionicons name={look === l ? 'checkmark-circle' : 'sparkles'} size={17} color={l === 'gold' ? GOLD.goldInk : GOLD.accent} />}
+                <Text style={{ fontFamily: look === l || isGold(l) ? bold : serif, fontSize: 15, color: l === 'gold' ? GOLD.goldInk : l === 'goldblack' ? GOLD.accent : look === l ? accent : ink, textAlign: 'center' }}>{LOOK_NAMES[l]}</Text>
               </Pressable>
             ))}
           </View>
           <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>Black is for AMOLED screens. Black pixels are switched off there, which saves battery.</Text>
+          {unlocked && <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>The two golden looks are your reward for reading the whole Bible three times: gold and silver ink, on purple parchment like the most precious old Bibles, or on black. Chapters you read once are silver there, and gold when you read them again.</Text>}
+        </Part>
+        <Part title="Widgets">
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, backgroundColor: card, borderWidth: 1, borderColor: line, borderRadius: 14, paddingHorizontal: 16 }}>
+            <Text style={{ flex: 1, fontFamily: serif, fontSize: 16, color: ink }}>Clear background</Text>
+            <Switch value={clearWidgets} onValueChange={setClearWidgets} accessibilityLabel="Clear background of the widgets" trackColor={{ true: chosen, false: line }} thumbColor={clearWidgets ? accent : soft} />
+          </View>
+          <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>Your wallpaper shows behind the words and the picture. To add a widget, hold an empty spot on your home screen and look for Versello.</Text>
         </Part>
         <Updates />
         <Part title="About">
@@ -69,8 +85,11 @@ export default function Settings() {
             <Text style={{ fontFamily: bold, fontSize: 15, color: accent }}>Licences</Text>
           </Pressable>
         </Part>
+        <Pressable onPress={() => router.push('/clear')} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: dark ? '#FF9A8B' : '#A3261B', backgroundColor: pressed ? tint : card, alignItems: 'center', justifyContent: 'center' })}>
+          <Text style={{ fontFamily: bold, fontSize: 16, color: dark ? '#FF9A8B' : '#A3261B' }}>Clear data</Text>
+        </Pressable>
       </ScrollView>
-    </View>
+    </Paper>
   );
 }
 function Updates() {
@@ -96,7 +115,7 @@ function Updates() {
     </Part>
   );
 }
-function Part({ title, children }: { title: string; children: ReactNode }) {
+function Part({ title, onPlace, children }: { title: string; onPlace?: (y: number) => void; children: ReactNode }) {
   const { colors: { ink } } = useApp();
-  return <View style={{ gap: 12 }}><Text accessibilityRole="header" style={{ fontFamily: bold, fontSize: 18, color: ink }}>{title}</Text>{children}</View>;
+  return <View onLayout={onPlace && (e => onPlace(e.nativeEvent.layout.y))} style={{ gap: 12 }}><Text accessibilityRole="header" style={{ fontFamily: bold, fontSize: 18, color: ink }}>{title}</Text>{children}</View>;
 }

@@ -31,7 +31,7 @@ const parts = [
   { title: 'MIT License', text: [...groups.MIT, 'Ionicons: Copyright (c) 2015-present Ionic (http://ionic.io/)', 'Hermes, Yoga, Fresco: Copyright (c) Meta Platforms, Inc. and affiliates.', ...permission('LICENSE', /^Permission is/)] },
   { title: 'ISC License', text: [...groups.ISC, ...permission('node_modules/semver/LICENSE', /^Permission/)] },
   { title: 'BSD License', text: ['glog: Copyright (c) 2008, Google Inc.', 'double-conversion: Copyright 2006-2011, the V8 project authors.', 'libwebp: Copyright (c) 2010, Google Inc.', 'Zstandard: Copyright (c) Meta Platforms, Inc. and affiliates.', ...bsd] },
-  { title: 'Apache License 2.0', text: ['AndroidX, Material Components, Guava, Gson: The Android Open Source Project and Google', 'Kotlin and its libraries: JetBrains s.r.o. and contributors', 'OkHttp, Okio, zstd-kmp: Square, Inc. and Block, Inc.', 'Folly, fbjni, SoLoader: Meta Platforms, Inc. and affiliates', ...apache] },
+  { title: 'Apache License 2.0', text: ['AndroidX, Material Components, Guava, Gson: The Android Open Source Project and Google', 'Kotlin and its libraries: JetBrains s.r.o. and contributors', 'AndroidSVG: Paul LeBeau, Cave Rock Software Ltd.', 'OkHttp, Okio, zstd-kmp: Square, Inc. and Block, Inc.', 'Folly, fbjni, SoLoader: Meta Platforms, Inc. and affiliates', ...apache] },
 ];
 writeFileSync('src/licences.ts', `/** Written by tools/licences.mts. */\nexport const LICENCES: { title: string; text: string[] }[] = ${JSON.stringify(parts, null, 1)};\n`);
 console.log(parts.map(p => `${p.title}: ${p.text.length}`).join('\n'));

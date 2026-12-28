@@ -29,11 +29,15 @@ export function textArea(width: number, height: number, top: number) {
 /** The largest comfortable font size at which the verse fits. `scale` is the text size set on the phone. */
 export function fit(text: string, width: number, height: number, scale = 1) {
   const wish = Math.round(LARGEST * Math.min(Math.max(scale, 0.8), 1.5));
+  return fitBetween(text, width, height, wish, SMALLEST + 1) ?? SMALLEST;
+}
+/** The largest size from `largest` down to `smallest` at which the text fits, or nothing. */
+export function fitBetween(text: string, width: number, height: number, largest: number, smallest: number) {
   const words = text.split(' ').map(widthOf), longest = Math.max(...words);
-  for (let size = wish; size > SMALLEST; size--) {
+  for (let size = largest; size >= smallest; size--) {
     if (longest * size <= width && lines(words, width / size) * Math.round(size * LINE) <= height) return size;
   }
-  return SMALLEST;
+  return undefined;
 }
 
 /** A verse can open or close a quotation that runs over several verses. On a card of its own it gets both marks. */

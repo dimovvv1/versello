@@ -2,25 +2,31 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Image, View } from 'react-native';
 import { pictureOf, sink, type Back, type Story } from './choose';
-import { PICTURES } from './pictures';
+import { GOLD, isGold } from '../ui/theme';
+import { CLEAR, PICTURES } from './pictures';
 import { INKS, sceneAt, type Mood } from './scenes';
 
 /** The gaps in the ink of the block prints, the same in all of them. They show the sky. */
-const GRAIN = require('../../assets/backgrounds/grain.webp');
+const GRAIN = require('../../assets/backgrounds/grain.webp'), VELLUM = require('../../assets/gold/vellum.webp');
 
 type Props = { back: Back; story: Story; place: number; mood: Mood; width: number; height: number; children?: ReactNode };
 
 export function inkOf({ back, story, place, mood }: Pick<Props, 'back' | 'story' | 'place' | 'mood'>) {
-  return back === 'hills' ? sceneAt(place, mood) : INKS[pictureOf(back, story, mood).bright ? 'dark' : 'light'];
+  return back === 'hills' ? sceneAt(place, mood) : isGold(mood) ? { ink: GOLD.ink, soft: GOLD.accent } : INKS[pictureOf(back, story, mood).bright ? 'dark' : 'light'];
+}
+/** The picture, its sky and how tall it is for its width. The golden look puts the pixel pictures without their painted sky on the parchment. */
+export function behindOf(back: 'story' | 'pixel', story: Story, mood: Mood) {
+  const { file, top } = PICTURES[pictureOf(back, story, mood).key], bare = mood === 'gold' && back === 'pixel';
+  return { file: bare ? CLEAR[`${story}-night`] : file, sky: mood === 'gold' ? GOLD.paper : mood === 'black' || mood === 'goldblack' ? '#000000' : top, tall: bare ? 657 / 1080 : 2 };
 }
 /** What lies behind a verse: a picture from the Bible or a landscape. */
 export function Backdrop({ back, story, place: turn, mood, width, height, children }: Props) {
   if (back !== 'hills') {
-    const picture = PICTURES[pictureOf(back, story, mood).key], sky = mood === 'black' ? '#000000' : picture.top;
-    const place = { position: 'absolute', left: 0, bottom: -sink(width, height), width, height: width * 2 } as const;
+    const { file, sky, tall } = behindOf(back, story, mood), place = { position: 'absolute', left: 0, bottom: -sink(width, height), width, height: width * tall } as const;
     return (
       <View style={{ width, height, overflow: 'hidden', backgroundColor: sky }}>
-        <Image source={picture.file} fadeDuration={0} accessible={false} style={place} />
+        {mood === 'gold' && <Image source={VELLUM} fadeDuration={0} accessible={false} style={{ position: 'absolute', width, height }} />}
+        <Image source={file} fadeDuration={0} accessible={false} style={place} />
         {back === 'story' && <Image source={GRAIN} fadeDuration={0} accessible={false} style={[place, { tintColor: sky }]} />}
         {children}
       </View>
@@ -39,7 +45,7 @@ export function Backdrop({ back, story, place: turn, mood, width, height, childr
   );
 }
 /** A wide ellipse whose upper edge is the ridge. */
-function Hill({ color, width, top, shift }: { color: string; width: number; top: number; shift: number }) {
+export function Hill({ color, width, top, shift }: { color: string; width: number; top: number; shift: number }) {
   const size = width * 2.2;
   return <View style={{ position: 'absolute', top, left: (width - size) / 2 + width * shift, width: size, height: size, borderRadius: size / 2, backgroundColor: color, transform: [{ scaleX: 1.25 }] }} />;
 }

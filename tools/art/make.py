@@ -31,6 +31,8 @@ def make(name):
     for look in (['day'] if day else []) + ['night', 'black']:
         im = (pixel.draw(name, look == 'night', look == 'black') if old else kit.draw_pixel(name, look)).convert('RGB'); file = f'pixel-{name}-{look}.webp'; assert im.size == (1080, 2160)
         readable(im, look == 'day', file); im.save(f'{OUT}/{file}', lossless=True, method=4, quality=80); lines.append((f'pixel-{name}-{look}', file, '#%02x%02x%02x' % im.getpixel((2, 2))))
+        if look != 'black':
+            im = pixel.draw(name, look == 'night', False, True) if old else kit.draw_pixel(name, look, True); file = f'clear-{name}-{look}.webp'; im.save(f'{OUT}/{file}', lossless=True, method=4, quality=80); lines.append((f'clear-{name}-{look}', file, ''))
     return lines
 def small(name):
     look = 'day' if is_day(name) else 'night'; old = name in story.PICTURES
@@ -49,11 +51,11 @@ if __name__ == '__main__':
     story.grain().save(f'{OUT}/grain.webp', lossless=True, method=6)
     keep = {f for _, f, _ in done} | {'grain.webp'}
     for f in os.listdir(OUT):
-        if f not in keep and f.startswith(('story-', 'pixel-')): os.remove(f'{OUT}/{f}')
+        if f not in keep and f.startswith(('story-', 'pixel-', 'clear-')): os.remove(f'{OUT}/{f}')
     with open(os.path.join(ROOT, 'src', 'feed', 'pictures.ts'), 'w') as f:
-        f.write('/** Written by tools/art/make.py. `top` is the colour of the sky. */\nexport const PICTURES: Record<string, { file: number; top: string }> = {\n' + ''.join(f"  '{k}': {{ file: require('../../assets/backgrounds/{file}'), top: '{top}' }},\n" for k, file, top in done) + '};\n')
+        f.write('/** Written by tools/art/make.py. `top` is the colour of the sky. */\nexport const PICTURES: Record<string, { file: number; top: string }> = {\n' + ''.join(f"  '{k}': {{ file: require('../../assets/backgrounds/{file}'), top: '{top}' }},\n" for k, file, top in done if top) + '};\n/** The pixel pictures without their sky, 1080 x 657, for widgets with a clear background. */\nexport const CLEAR: Record<string, number> = {\n' + ''.join(f"  '{k[6:]}': require('../../assets/backgrounds/{file}'),\n" for k, file, top in done if not top) + '};\n')
     with open(os.path.join(ROOT, 'src', 'feed', 'catalogue.ts'), 'w') as f:
         f.write('/** Written by tools/art/make.py from the scenes in tools/art/scenes_*.py: name, book, chapters it tells (from, to), words that call it. */\nexport const CATALOGUE: [name: string, book: number, told: [number, number][], words: string][] = [\n'
                 + ''.join('  ' + json.dumps([n, s['book'], s['told'], s['words']]) + ',\n' for n, s in kit.SCENES.items()) + '];\n/** These also have a bright version. */\nexport const BY_DAY = new Set(' + json.dumps([n for n in names if is_day(n)]) + ');\n')
-    size = {k: sum(os.path.getsize(f'{OUT}/{x}') for x in keep if x.startswith(k)) / 1e6 for k in ('story', 'pixel', 'grain')}
+    size = {k: sum(os.path.getsize(f'{OUT}/{x}') for x in keep if x.startswith(k)) / 1e6 for k in ('story', 'pixel', 'clear', 'grain')}
     print(len(names), 'scenes,', len(keep), 'files,', {k: round(v, 2) for k, v in size.items()}, 'MB')

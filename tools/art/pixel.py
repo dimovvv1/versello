@@ -46,6 +46,7 @@ class Pixel:
         """(colour, height where it begins), from the ground up. Dots mix the 10 rows below each border."""
         self.fill(np.ones((H, W), bool), steps[0][0])
         for c, y in steps[1:]: self.fill((YY - y + 10) / 10 > DOTS, c)
+        self.sky_mask = self.a.copy()
     def ground(self, f, dark, mid, light, seed=1, tufts=None, n=60):
         m = self.under(f); self.fill(m, mid); top = np.array([round(f(x)) for x in range(W)])[None, :]
         self.fill(m & (YY >= top), light); self.fill(m & ((top - YY) / 26 > DOTS + .25), dark)
@@ -63,7 +64,7 @@ class Pixel:
             x = r.randrange(W); d = r.randrange(3, 9); yy = r.uniform(1, y - 4)
             for i in range(d): self.px(x + i, yy + (1 if 1 < i < d - 2 else 0), light if yy > y * .35 else mid)
     def stars(self, seed, n=46, low=70, high=235, big=4):
-        r = random.Random(seed)
+        before = self.a.copy(); r = random.Random(seed)
         for i in range(n):
             x, y = r.randrange(3, 117), r.uniform(low, high); words = 76 < y < 205 and 7 < x < 113     # calm behind the words
             if words and i % 5: continue
@@ -71,6 +72,7 @@ class Pixel:
             if i < big and not words:
                 self.px(x, y, 'w')
                 for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): self.px(x + a, y + b, 's1')
+        if self.sky_mask is not None: new = self.a != before; self.sky_mask[new] = self.a[new]        # stars belong to the sky
     def cloud(self, x, y, c, shade, s=1):
         m = self.oval(x, y, 9 * s, 2.6 * s) | self.oval(x - 3 * s, y + 2 * s, 4.5 * s, 3 * s) | self.oval(x + 3 * s, y + 1.4 * s, 4 * s, 2.4 * s)
         m &= YY >= y - 1; self.fill(m, c); self.fill(m & (YY <= y), shade)
@@ -434,9 +436,12 @@ def lamp(p, night, black):
     for a, b in (((42, 2), (50, 24)), ((90, 4), (95, 26))): p.fill(p.line([a, b], 5), 'e3'); p.fill(p.line([a, b], 1), 'e4'); [p.solid(p.oval(*q, 2.4, 2), 'e1', 'e2', 'y1', 'e0', 1) for q in (a, b)]
 
 PICTURES = dict(ark=ark, bush=bush, sea=sea, tent=tent, flock=flock, whale=whale, boat=boat, star=star, wheat=wheat, tomb=tomb, cross=cross, lamp=lamp)
-def draw(name, night, black):
-    p = Pixel(); PICTURES[name](p, night, black)
+def cut(p, drawn):
+    """Only what was drawn, without the sky and only as high as figures reach. For widgets with a clear background."""
+    a = np.dstack([np.asarray(p.image()), np.kron(drawn, np.ones((ZOOM, ZOOM), np.uint8)) * 255]).astype(np.uint8); a[a[..., 3] == 0] = 0; return Image.fromarray(a[(H - 73) * ZOOM:])
+def draw(name, night, black, clear=False):
+    p = Pixel(); PICTURES[name](p, night, black); drawn = p.a != p.sky_mask if clear else None
     if DAY[name] and (night or black):                  # colours of the land one step darker, the sky is already dark
         dim = np.array([I[DIM.get(n, n)] for n in N]); land = YY < 72; p.a[land] = dim[p.a[land]]
-    return p.image()
+    return p.image() if not clear else cut(p, drawn)
 DAY = {n: n in ('ark', 'flock', 'wheat', 'tomb') for n in PICTURES}

@@ -4,19 +4,21 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useApp } from '../state';
+import { Paper, Rule } from './gold';
 import { bold, serif } from './theme';
 
 export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  const { top } = useSafeAreaInsets(), { colors: { ink, paper, soft } } = useApp();
+  const { top } = useSafeAreaInsets(), { gilded, colors: { ink, soft } } = useApp();
   return (
-    <View style={{ flex: 1, backgroundColor: paper, paddingTop: top + 12 }}>
+    <Paper style={{ paddingTop: top + 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingBottom: 6 }}>
         <Text accessibilityRole="header" style={{ flex: 1, fontFamily: bold, fontSize: 28, color: ink }}>{title}</Text>
         {action}
         <IconButton icon="settings-outline" label="Settings" color={soft} onPress={() => router.push('/settings')} />
       </View>
+      {gilded && <View style={{ marginBottom: 10 }}><Rule /></View>}
       {children}
-    </View>
+    </Paper>
   );
 }
 export function IconButton({ icon, label, color, disabled, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; color?: string; disabled?: boolean; onPress: () => void }) {

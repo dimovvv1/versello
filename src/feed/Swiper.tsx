@@ -7,6 +7,7 @@ import type { Verse } from '../db/bible';
 import { savedKey } from '../db/user';
 import { useApp } from '../state';
 import { openVerse } from '../ui/open';
+import { GOLD } from '../ui/theme';
 import { Card } from './Card';
 import type { Story } from './choose';
 import { AHEAD, release, speedOf, SPRING, windowAt } from './pager';
@@ -29,7 +30,7 @@ type Props = {
 
 /** One verse per page, swiped up and down. */
 export function Swiper({ start, total, verseAt, storyAt, onPlace, above = 0 }: Props) {
-  const { keys, save, share, dark, look, back, scale } = useApp(), mood = look === 'black' ? 'black' : dark ? 'dark' : 'all';
+  const { keys, save, share, mood, back, scale } = useApp();
   const { fontScale } = useWindowDimensions(), inset = useSafeAreaInsets();
   const [page, setPage] = useState<{ width: number; height: number }>();
   // The list only knows the places around the current one: a list of the whole Bible would be too long for exact positions.
@@ -80,7 +81,7 @@ export function Swiper({ start, total, verseAt, storyAt, onPlace, above = 0 }: P
   const visible = useRef({ itemVisiblePercentThreshold: 60 }).current;
 
   return (
-    <View style={{ flex: 1, backgroundColor: mood === 'black' ? '#000000' : '#14213D' }} onLayout={e => { const { width, height } = e.nativeEvent.layout; setPage({ width, height }); }}>
+    <View style={{ flex: 1, backgroundColor: mood === 'black' || mood === 'goldblack' ? '#000000' : mood === 'gold' ? GOLD.paper : '#14213D' }} onLayout={e => { const { width, height } = e.nativeEvent.layout; setPage({ width, height }); }}>
       {page && page.height > 0 && (
         <Animated.FlatList
           ref={list}

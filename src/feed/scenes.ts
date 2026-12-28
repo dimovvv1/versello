@@ -19,9 +19,18 @@ export const SCENES: Scene[] = [
 const NIGHT = SCENES.filter(s => s.ink === light.ink);
 /** The dark ones with a black sky and a dim moon. */
 export const BLACKOUT: Scene[] = NIGHT.map(s => ({ ...s, sky: ['#000000', '#000000', '#000000'], sun: s.sky[2], hills: [s.hills[1], s.hills[2], '#000000'] }));
-export type Mood = 'all' | 'dark' | 'black';
+/** The golden look: golden hills under purple skies. */
+export const GILDED: Scene[] = ([
+  [['#2A0A20', '#54193B', '#8A3A3E'], '#F9DC86', ['#B07A2A', '#7D4F20', '#45241A']], [['#1F0A2A', '#3D1A4F', '#6B3458'], '#F4CC5E', ['#946326', '#66401F', '#381B1C']],
+  [['#340F27', '#5E1C33', '#8F4430'], '#FFE9A6', ['#C08A34', '#8A5A22', '#4D2A18']], [['#170A24', '#2F1440', '#54264F'], '#E9D9B0', ['#7E5626', '#563621', '#2E171E']],
+  [['#3A0D1F', '#6B1F2C', '#934A2A'], '#F9DC86', ['#A8702A', '#74461F', '#3F2016']], [['#260A2C', '#4B1A47', '#7A3550'], '#FFE9A6', ['#B98231', '#7F5324', '#43231D']],
+] as [Scene['sky'], string, Scene['hills']][]).map(([sky, sun, hills]) => ({ sky, sun, hills, ink: '#FBEFD2', soft: '#F9DC86' }));
+/** The same hills under a black sky. */
+export const GILDED_BLACK: Scene[] = GILDED.map(s => ({ ...s, sky: ['#000000', '#000000', '#000000'], hills: [s.hills[1], s.hills[2], '#000000'] }));
+export type Mood = 'all' | 'dark' | 'black' | 'gold' | 'goldblack';
 /** Never two alike before all were shown. */
 export function sceneAt(place: number, mood: Mood = 'all') {
   if (mood === 'all') return SCENES[(place * 7) % SCENES.length];
+  if (mood === 'gold' || mood === 'goldblack') return (mood === 'gold' ? GILDED : GILDED_BLACK)[(place * 5) % GILDED.length];
   return (mood === 'dark' ? NIGHT : BLACKOUT)[(place * 5) % NIGHT.length];
 }

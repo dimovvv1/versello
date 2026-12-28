@@ -362,11 +362,11 @@ def draw_story(name, look):
     s = SCENES[name]; day, night, _, _ = SKIES[s['sky']]; p = Ink(day if look == 'day' else night, .8 if day and look != 'day' else 1)
     if look != 'day' and (day or s['sky'] in ('night', 'blue')): p.stars(7 + len(name), 40)
     s['draw'](p); return p
-def draw_pixel(name, look):
+def draw_pixel(name, look, clear=False):
     s = SCENES[name]; _, _, day, night = SKIES[s['sky']]; p = Dot()
     if look == 'black': p.p.fill(YY >= 0, 'k')
     else: p.p.sky(*(day if look == 'day' else night or DARK_STEPS))
     if look != 'day' and (day or s['sky'] in ('night', 'blue', 'dusk', 'purple')): p.p.stars(5 + len(name), 34, 84)
-    p.sky = p.p.a.copy(); s['draw'](p)
+    p.sky = p.p.a.copy(); s['draw'](p); drawn = p.p.a != p.sky
     if day and look != 'day': dim = np.array([pixel.I[pixel.DIM.get(n, n)] for n in pixel.N]); land = YY < 74; p.p.a[land] = dim[p.p.a[land]]
-    return p.p.image()
+    return pixel.cut(p.p, drawn) if clear else p.p.image()

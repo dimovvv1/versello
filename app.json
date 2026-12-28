@@ -2,7 +2,7 @@
   "expo": {
     "name": "Versello",
     "slug": "versello",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -22,7 +22,7 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 12
+      "versionCode": 13
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,6 +31,41 @@
       "expo-sqlite",
       "expo-font",
       "expo-router",
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/lora/500Medium/Lora_500Medium.ttf",
+            "./node_modules/@expo-google-fonts/lora/600SemiBold/Lora_600SemiBold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Verse",
+              "label": "Verse of the hour",
+              "description": "A new verse every hour, with a picture that suits it",
+              "previewImage": "./assets/widgets/verse.webp",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000
+            },
+            {
+              "name": "Progress",
+              "label": "Your reading",
+              "description": "How far you are in the Bible, and where to go on",
+              "previewImage": "./assets/widgets/progress.webp",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000
+            }
+          ]
+        }
+      ],
       [
         "expo-splash-screen",
         {

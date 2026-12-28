@@ -4,15 +4,16 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { closeQuotes, fit, LINE, textArea } from '../src/feed/fit.ts';
 import { AHEAD, BEHIND, release, speedOf, SPRING, windowAt } from '../src/feed/pager.ts';
-import { BLACK, DARK, LIGHT } from '../src/ui/theme.ts';
-import { BLACKOUT, sceneAt, SCENES } from '../src/feed/scenes.ts';
+import { BLACK, DARK, GOLD, GOLDBLACK, LIGHT } from '../src/ui/theme.ts';
+import { BLACKOUT, GILDED, GILDED_BLACK, sceneAt, SCENES } from '../src/feed/scenes.ts';
 import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor, storiesOfBook, storiesOfChapter } from '../src/feed/choose.ts';
 import { createOrder } from '../src/feed/shuffle.ts';
 import { findPlace, toSearch } from '../src/db/query.ts';
-import { prepareUser, readLastChapter, readPlace, readSaved, readScroll, readLastPlace, countChapter, readProgress, readSetting, readUpdate, savedKey, setSaved, writePosition, writeReading, writeScroll, writeSetting, writeUpdate } from '../src/db/user.ts';
+import { clearEverything, clearReading, clearSaved, noteFinished, pageSeen, prepareUser, readFinished, waitingPage, readLastChapter, readPlace, readSaved, readScroll, readLastPlace, countChapter, readProgress, readSetting, readUpdate, readWidgetPlace, savedKey, setSaved, writePosition, writeReading, writeScroll, writeSetting, writeUpdate } from '../src/db/user.ts';
 import { CLOSE, createPages, MOST, OPEN, readBooks, readChapter, readFeed, readText, search } from '../src/db/bible.ts';
 import { bookLevel, chapterLevel, finished } from '../src/progress.ts';
 import { askForUpdate, isDue, newerThan, versionName, versionNumber } from '../src/update.ts';
+import { lineOf, placesIn, progressOf, verseFor } from '../src/widget/words.ts';
 import { font } from '../tools/font.mts';
 
 /** Gives Node's own SQLite the few functions of expo-sqlite that the app uses. */
@@ -60,10 +61,11 @@ test('every verse of the feed fits on small and large phones, also with large te
 test('text is readable on every background', () => {
   const light = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  [...SCENES, ...BLACKOUT].forEach((s, i) => { for (const sky of s.sky) for (const ink of [s.ink, s.soft]) assert.ok(contrast(sky, ink) >= 4.5, `scene ${i} ${sky} ${ink} ${contrast(sky, ink).toFixed(2)}`); });
-  for (const [name, c] of Object.entries({ LIGHT, DARK, BLACK })) for (const back of ['paper', 'card', 'tint'] as const) for (const ink of ['ink', 'soft', 'accent'] as const) assert.ok(contrast(c[back], c[ink]) >= 4.5, `${name} ${ink} on ${back} ${contrast(c[back], c[ink]).toFixed(2)}`);
-  for (const c of [LIGHT, DARK, BLACK]) for (const ink of ['ink', 'accent'] as const) assert.ok(contrast(c.chosen, c[ink]) >= 4.4, `chosen ${ink} ${contrast(c.chosen, c[ink]).toFixed(2)}`);
-  for (const c of [LIGHT, DARK, BLACK]) assert.ok(contrast(c.gold, c.goldInk) >= 7);
+  [...SCENES, ...BLACKOUT, ...GILDED, ...GILDED_BLACK].forEach((s, i) => { for (const sky of s.sky) for (const ink of [s.ink, s.soft]) assert.ok(contrast(sky, ink) >= 4.5, `scene ${i} ${sky} ${ink} ${contrast(sky, ink).toFixed(2)}`); });
+  for (const [name, c] of Object.entries({ LIGHT, DARK, BLACK, GOLD, GOLDBLACK })) for (const back of ['paper', 'card', 'tint'] as const) for (const ink of ['ink', 'soft', 'accent'] as const) assert.ok(contrast(c[back], c[ink]) >= 4.5, `${name} ${ink} on ${back} ${contrast(c[back], c[ink]).toFixed(2)}`);
+  for (const c of [LIGHT, DARK, BLACK, GOLD, GOLDBLACK]) for (const ink of ['ink', 'accent'] as const) assert.ok(contrast(c.chosen, c[ink]) >= 4.4, `chosen ${ink} ${contrast(c.chosen, c[ink]).toFixed(2)}`);
+  for (const c of [LIGHT, DARK, BLACK, GOLD, GOLDBLACK]) { assert.ok(contrast(c.gold, c.goldInk) >= 7); assert.ok(contrast(c.read, c.readInk) >= 4.5); }
+  for (let p = 0; p < 50; p++) assert.equal(new Set(Array.from({ length: 6 }, (_, i) => sceneAt(p + i, 'gold'))).size, 6);
 });
 test('ten verses in a row have ten different backgrounds', () => {
   for (let p = 0; p < 50; p++) assert.equal(new Set(Array.from({ length: 10 }, (_, i) => sceneAt(p + i))).size, 10);
@@ -90,7 +92,7 @@ test('every book has its own pictures, larger books more, and every picture is s
   const goliath = pages.placeOf(9017001); for (let d = 0; d < 50; d++) assert.equal(story(goliath + d), '1sa-goliath');
 });
 test('every picture is in the app and listed', () => {
-  const listed = readFileSync('src/feed/pictures.ts', 'utf8'), used = new Set<string>(['grain.webp']), files = new Set(readdirSync('assets/backgrounds'));
+  const listed = readFileSync('src/feed/pictures.ts', 'utf8'), used = new Set<string>(['grain.webp']), files = new Set(readdirSync('assets/backgrounds').filter(f => !f.startsWith('clear-')));
   assert.equal(new Set(NAMES).size, NAMES.length);
   for (const back of BACKS) if (back !== 'hills') for (const n of NAMES) for (const mood of ['all', 'dark', 'black'] as const) { const { key } = pictureOf(back, n, mood); used.add(`${key}.webp`); assert.ok(files.has(`${key}.webp`), key); assert.ok(listed.includes(`'${key}'`), key); }
   assert.deepEqual([...files].sort(), [...used].sort());
@@ -242,4 +244,60 @@ test('a new version is noticed, a strange answer or no internet changes nothing'
   await writeUpdate(db, { hidden: 2002000 }); assert.equal(newerThan('2.1.0', db)!.hidden, true);
   await askForUpdate(db, 1000, answer('v2.3.0')); assert.equal(newerThan('2.1.0', db)!.hidden, false); assert.equal(newerThan('2.3.0', db), undefined);
   const day = 86_400_000; assert.deepEqual([isDue(undefined, 0), isDue(0, day - 1), isDue(0, day), isDue(5 * day, 0)], [true, false, true, true]);
+});
+
+test('the widget moves on every hour and keeps its verse when it is only drawn again', () => {
+  const db = expo(new DatabaseSync(':memory:')), hour = 3_600_000, start = 1.8e12; prepareUser(db);
+  assert.equal(readWidgetPlace(db, start), 0); assert.equal(readWidgetPlace(db, start + 60_000), 0); assert.equal(readWidgetPlace(db, start + 44 * 60_000), 0);
+  // Android is never exact, a little early still counts as an hour.
+  assert.equal(readWidgetPlace(db, start + hour - 90_000), 1); assert.equal(readWidgetPlace(db, start + 2 * hour), 2); assert.equal(readWidgetPlace(db, start + 9 * hour), 3); assert.equal(readWidgetPlace(db, start), 4);
+});
+test('verses fit into widgets of every size and do not come again soon', () => {
+  const lora = font('node_modules/@expo-google-fonts/lora/500Medium/Lora_500Medium.ttf');
+  for (const [width, height] of [[180, 110], [250, 110], [350, 165], [410, 200], [350, 280], [350, 370], [410, 560]]) for (const scale of [0.85, 1, 2]) {
+    const { text } = placesIn(width, height), seen = new Set<number>(), turns = width < 300 ? 25 : 60;
+    for (let place = 0; place < turns; place++) {
+      const { verse, size } = verseFor(feed, place, 7, width, height, scale);
+      assert.ok(size >= 12);
+      if (width > 180) { assert.ok(lora.lines(verse.text, size, text.width) * lineOf(size) <= text.height + 1, `${verse.reference} ${width}x${height}`); assert.ok(!seen.has(verse.first)); }
+      seen.add(verse.first);
+    }
+  }
+});
+test('the progress widget counts right and finds a friendly word', () => {
+  const all = (times: number) => new Map(books.flatMap(b => Array.from({ length: b.chapters }, (_, i) => [b.id * 1000 + i + 1, times] as [number, number]))), at = 43003005;
+  const none = progressOf(books, new Map(), undefined, 0); assert.deepEqual([none.done, none.total, none.percent, none.book, none.rounds], [0, 1189, '0%', undefined, 0]); assert.match(none.line, /good start/);
+  const one = progressOf(books, new Map([[43001, 4]]), at, 0); assert.deepEqual([one.done, one.percent, one.book], [1, 'under 1%', { name: 'John', done: 1, of: 21 }]);
+  const most = all(1); most.delete(43021); const last = progressOf(books, most, at, 0); assert.deepEqual([last.done, last.percent], [1188, '99%']); assert.match(last.line, /Only one chapter to go/);
+  const john = new Map(Array.from({ length: 18 }, (_, i) => [43001 + i, 1] as [number, number])); assert.equal(progressOf(books, john, at, 0).line, 'Only 3 chapters left in John.');
+  john.set(43019, 1).set(43020, 1); assert.equal(progressOf(books, john, at, 0).line, 'One more chapter and John is finished.'); john.set(43021, 1); assert.match(progressOf(books, john, at, 0).line, /^You finished John/);
+  const once = progressOf(books, all(1), at, 0); assert.deepEqual([once.rounds, once.done, once.percent], [1, 0, '0%']); assert.match(once.line, /whole Bible/);
+  const second = all(1); second.set(1001, 2); assert.deepEqual([progressOf(books, second, at, 0).rounds, progressOf(books, second, at, 0).done], [1, 1]);
+  const three = progressOf(books, all(3), at, 0); assert.deepEqual([three.rounds, three.done, three.percent], [3, 1189, '100%']); assert.match(three.line, /Three times/);
+});
+
+test('finishing the Bible is noticed once for every full reading, in any order', async () => {
+  const db = expo(new DatabaseSync(':memory:')), all = books.flatMap(b => Array.from({ length: b.chapters }, (_, i) => b.id * 1000 + i + 1)), last = all[700]; prepareUser(db);
+  let clock = 1e12; const read = async (c: number) => { await countChapter(db, c, clock += 60_000); noteFinished(db, all.length, clock); };
+  for (const c of all.toReversed()) if (c !== last) await read(c);
+  assert.deepEqual(readFinished(db), []); assert.equal(waitingPage(db), undefined);
+  await read(last); const first = clock; assert.deepEqual(readFinished(db).map(f => [f.reading, f.at]), [[1, first]]); assert.equal(waitingPage(db), 1);
+  pageSeen(db, 1); assert.equal(waitingPage(db), undefined); await read(last); assert.equal(waitingPage(db), undefined); assert.equal(readFinished(db).length, 1);
+  for (const c of all) if (c !== last) await read(c); assert.equal(readFinished(db).length, 2); assert.equal(waitingPage(db), undefined);
+  for (const c of all) await read(c); assert.deepEqual(readFinished(db).map(f => f.reading), [1, 2, 3]); assert.equal(waitingPage(db), 3); assert.equal(readFinished(db)[0].at, first);
+  pageSeen(db, 3); for (const c of all) await read(c); assert.equal(readFinished(db).length, 3); assert.equal(waitingPage(db), undefined);
+});
+test('clearing deletes exactly what it says', async () => {
+  const filled = async () => { const db = expo(new DatabaseSync(':memory:')); prepareUser(db); readPlace(db); await writePosition(db, 9); await countChapter(db, 1001); await db.runAsync('INSERT INTO finished VALUES (3, 5, 1)'); await setSaved(db, feed[3], true); await writeReading(db, 43003016); await writeScroll(db, 1001002); await writeSetting(db, 'look', 4); await writeSetting(db, 'size', 3); return db; };
+  const state = (db: any) => ({ read: readProgress(db).size, finished: readFinished(db).length, saved: readSaved(db).length, place: readLastPlace(db), look: readSetting(db, 'look', 6, 0), size: readSetting(db, 'size', 5, 1), position: readPlace(db).position });
+  let db = await filled(); const before = state(db); assert.deepEqual([before.look, before.size, before.saved], [4, 3, 1]);
+  clearReading(db); assert.deepEqual(state(db), { ...before, read: 0, finished: 0, place: undefined, look: 0 });
+  await writeSetting(db, 'look', 5); await writeSetting(db, 'goldSeen', 1); clearReading(db); assert.equal(state(db).look, 0); assert.equal(readSetting(db, 'goldSeen', 2, 0), 0);
+  await writeSetting(db, 'look', 2); clearReading(db); assert.equal(state(db).look, 2);
+  db = await filled(); clearSaved(db); assert.deepEqual(state(db), { ...before, saved: 0 });
+  db = await filled(); clearEverything(db); assert.deepEqual(state(db), { read: 0, finished: 0, saved: 0, place: undefined, look: 0, size: 1, position: 0 });
+});
+test('every pixel picture also exists without its sky', () => {
+  const source = readFileSync('src/feed/pictures.ts', 'utf8'), keys = [...source.matchAll(/^  'pixel-(.+-(?:day|night))':/gm)].map(m => m[1]), clear = new Map([...source.matchAll(/^  '([^']+)': require\('\.\.\/\.\.\/(assets[^']+)'\)/gm)].map(m => [m[1], m[2]]));
+  assert.ok(keys.length > 500); assert.deepEqual(keys.filter(k => !existsSync(clear.get(k) ?? '-')), []); assert.equal(clear.size, keys.length);
 });

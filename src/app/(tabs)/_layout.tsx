@@ -7,9 +7,9 @@ import { bold } from '../../ui/theme';
 const icon = (name: 'albums' | 'book' | 'search' | 'heart') => ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? name : `${name}-outline`} size={24} color={color} />;
 
 export default function TabLayout() {
-  const { colors: { accent, card, line, soft, paper } } = useApp(), { bottom } = useSafeAreaInsets();
+  const { gilded, colors: { accent, card, gold, line, soft, paper } } = useApp(), { bottom } = useSafeAreaInsets();
   return (
-    <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: paper }, tabBarActiveTintColor: accent, tabBarInactiveTintColor: soft, tabBarLabelStyle: { fontFamily: bold, fontSize: 12 }, tabBarStyle: { backgroundColor: card, borderTopColor: line, height: 66 + bottom, paddingTop: 5, paddingBottom: 12 + bottom }, tabBarHideOnKeyboard: true }}>
+    <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: paper }, tabBarActiveTintColor: accent, tabBarInactiveTintColor: soft, tabBarLabelStyle: { fontFamily: bold, fontSize: 12 }, tabBarStyle: { backgroundColor: card, borderTopColor: gilded ? gold : line, ...(gilded && { borderTopWidth: 1.5 }), height: 66 + bottom, paddingTop: 5, paddingBottom: 12 + bottom }, tabBarHideOnKeyboard: true }}>
       <Tabs.Screen name="index" options={{ title: 'Verses', tabBarIcon: icon('albums') }} />
       <Tabs.Screen name="bible" options={{ title: 'Bible', tabBarIcon: icon('book') }} />
       <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: icon('search') }} />
