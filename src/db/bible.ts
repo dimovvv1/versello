@@ -19,6 +19,10 @@ export function readFeed(bible: SQLiteDatabase): Verse[] {
   return feed;
 }
 
+let feed: Verse[] | undefined;
+/** The same list for the app and its widgets, read once while the app runs. The Bible never changes meanwhile. */
+export const feedOf = (bible: SQLiteDatabase) => (feed ??= readFeed(bible));
+
 /** The whole Bible as pages, one verse each, without the numbers this translation leaves out. Texts are read chapter by chapter. */
 export function createPages(bible: SQLiteDatabase, books: Book[]) {
   const ids = bible.getFirstSync<{ ids: string }>('SELECT group_concat(id) AS ids FROM (SELECT id FROM verses WHERE text IS NOT NULL ORDER BY id)')!.ids.split(',').map(Number);

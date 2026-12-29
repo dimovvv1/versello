@@ -1,6 +1,6 @@
 import type { Book } from '../db/query.ts';
 import type { Verse } from '../db/bible.ts';
-import { fitBetween, LINE } from '../feed/fit.ts';
+import { fitBetween, fits, LINE } from '../feed/fit.ts';
 import { createOrder } from '../feed/shuffle.ts';
 
 /** The figures of a picture reach up to 73 of 120 parts of its width. */
@@ -19,7 +19,7 @@ export function placesIn(width: number, height: number) {
 /** The verse for a place and its font size. Only verses that fit take turns, each one once before any comes again. */
 export function verseFor(verses: Verse[], place: number, seed: number, width: number, height: number, scale = 1) {
   const { text } = placesIn(width, height), smallest = smallestIn(width, height), wish = Math.round(LARGEST * Math.min(Math.max(scale, 0.8), 1.3));
-  let fitting = verses.filter(v => fitBetween(v.text, text.width, text.height, smallest, smallest) !== undefined);
+  let fitting = verses.filter(v => fits(v.text, text.width, text.height, smallest));
   // A tiny widget: the shortest verses, cut off if need be.
   if (fitting.length < 30) fitting = verses.toSorted((a, b) => a.text.length - b.text.length).slice(0, 30);
   const verse = fitting[createOrder(fitting.length, seed)(place)];

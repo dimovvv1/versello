@@ -34,7 +34,7 @@ const putBack = (db: SQLiteDatabase) => db.withTransactionSync(() => db.execSync
 
 export default function Test() {
   const app = useApp(), inset = useSafeAreaInsets(), [back, setBack] = useState<Back>(app.back), [look, setLook] = useState<(typeof LOOK)[number][0]>('light'), [play, setPlay] = useState<1 | 3>(), [widgets, setWidgets] = useState<any[]>(), [own, setOwn] = useState(() => hasOwn(app.user));
-  const complete = (times: 1 | 3) => { fill(app.user, app.books, times); setOwn(true); if (times === 3) app.setGoldSeen(false); router.replace('/bible'); app.chapterRead(LAST); };
+  const complete = (times: 1 | 3) => { fill(app.user, app.books, times); setOwn(true); if (times === 3) app.setGoldSeen(false); router.replace('/bible'); app.chapterRead(LAST, true); };
   const undo = () => { putBack(app.user); setOwn(false); if (isGold(app.look) && readFinished(app.user).length < 3) app.setLook('system'); refreshWidgets(); };
   const c = LOOK.find(l => l[0] === look)![2], mood = look === 'light' ? 'all' : look;
   if (play) return <><StatusBar hidden /><Celebration reading={play} dates={DATES.slice(0, play)} verse={readText(app.bible, WORDS[play].verse, WORDS[play].verse)} reference={WORDS[play].name} back={back} mood={mood} onClose={() => setPlay(undefined)} onAgain={() => setPlay(undefined)} /></>;

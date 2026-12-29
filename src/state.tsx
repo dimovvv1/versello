@@ -18,7 +18,7 @@ import { askForUpdate, isDue, newerThan } from './update';
 type State = { bible: SQLiteDatabase; user: SQLiteDatabase; books: Book[]; saved: Range[]; keys: Set<string>; save: (verse: Range, how?: 'add' | 'remove') => void; share: (verse: Range) => void; nameOf: (verse: Range) => string;
   colors: Colors; dark: boolean; mood: Mood; gilded: boolean; goldSeen: boolean; setGoldSeen: (seen: boolean) => void; look: Look; setLook: (look: Look) => void; back: Back; setBack: (back: Back) => void; size: number; scale: number; setSize: (size: number) => void;
   update: ReturnType<typeof newerThan>; hideUpdate: () => void; updates: boolean; setUpdates: (on: boolean) => void; checkUpdate: () => Promise<boolean>;
-  chapterRead: (chapter: number) => void; clearWidgets: boolean; setClearWidgets: (on: boolean) => void; clear: (what: 'reading' | 'saved' | 'everything') => void };
+  chapterRead: (chapter: number, whole: boolean) => void; clearWidgets: boolean; setClearWidgets: (on: boolean) => void; clear: (what: 'reading' | 'saved' | 'everything') => void };
 const Context = createContext<State | null>(null);
 
 /** The two databases, the saved verses and the settings, shared by all screens. */
@@ -69,8 +69,8 @@ export function StateProvider({ children, onFresh }: { children: ReactNode; onFr
   useEffect(() => { const active = AppState.addEventListener('change', state => { if (state === 'background') refreshWidgets(); }); return () => active.remove(); }, []);
 
   /** Somebody reached the end of a chapter. If it was the last one missing, the page for it opens a moment later. */
-  const chapterRead = useCallback(async (chapter: number) => {
-    await countChapter(user, chapter);
+  const chapterRead = useCallback(async (chapter: number, whole: boolean) => {
+    await countChapter(user, chapter, Date.now(), whole);
     noteFinished(user, books.reduce((sum, b) => sum + b.chapters, 0));
     if (waitingPage(user)) setTimeout(() => router.push('/finished'), 1200);
   }, [user, books]);

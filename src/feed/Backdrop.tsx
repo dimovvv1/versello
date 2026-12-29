@@ -17,7 +17,7 @@ export function inkOf({ back, story, place, mood }: Pick<Props, 'back' | 'story'
 /** The picture, its sky and how tall it is for its width. The golden look puts the pixel pictures without their painted sky on the parchment. */
 export function behindOf(back: 'story' | 'pixel', story: Story, mood: Mood) {
   const { file, top } = PICTURES[pictureOf(back, story, mood).key], bare = mood === 'gold' && back === 'pixel';
-  return { file: bare ? CLEAR[`${story}-night`] : file, sky: mood === 'gold' ? GOLD.paper : mood === 'black' || mood === 'goldblack' ? '#000000' : top, tall: bare ? 657 / 1080 : 2 };
+  return { file: bare ? CLEAR[`${story}-night`]() : file(), sky: mood === 'gold' ? GOLD.paper : mood === 'black' || mood === 'goldblack' ? '#000000' : top, tall: bare ? 657 / 1080 : 2 };
 }
 /** What lies behind a verse: a picture from the Bible or a landscape. */
 export function Backdrop({ back, story, place: turn, mood, width, height, children }: Props) {

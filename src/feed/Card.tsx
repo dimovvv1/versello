@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon, type IconName } from '../ui/Icon';
 import { memo, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Verse } from '../db/bible';
@@ -42,10 +42,10 @@ export const Card = memo(function Card({ verse, place, back, story, mood, width,
   );
 });
 
-function Action({ icon, color, label, selected, square, gold, onPress }: { gold: boolean; icon: keyof typeof Ionicons.glyphMap; square: boolean; color: string; label: string; selected?: boolean; onPress: () => void }) {
+function Action({ icon, color, label, selected, square, gold, onPress }: { gold: boolean; icon: IconName; square: boolean; color: string; label: string; selected?: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} style={({ pressed }) => [styles.action, square && styles.square, gold && styles.gold, pressed && { transform: [{ scale: 0.9 }] }]}>
-      <Ionicons name={icon} size={28} color={gold ? '#F4CC5E' : color} />
+      <Icon name={icon} size={28} color={gold ? '#F4CC5E' : color} />
     </Pressable>
   );
 }

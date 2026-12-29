@@ -55,6 +55,7 @@ SIGNING_KEY=test ./build-apk.sh       # the app file, in build/
 | `src/feed/` | The swipe pages: movement, text size, choice of pictures |
 | `src/widget/` | The two widgets |
 | `src/finished/` | The pages for finishing the Bible |
+| `src/ui/` | Colours, fonts and icons. After using a new icon run `node tools/icons.mts` |
 | `src/db/` | The Bible (read only) and your saved verses and progress, in two separate files |
 | `data/feed.txt` | The chosen verses. Run `npm run bible -- --offline` after changing it |
 | `tools/art/` | The drawings: one function per scene in `scenes_*.py`, drawn in both styles by `kit.py` |

@@ -47,9 +47,9 @@ export function readLastPlace(db: SQLiteDatabase): { scrolling: boolean; verse: 
 
 /** How often each chapter was read to its end. Chapters are numbers like 43003 for John 3. */
 export const readProgress = (db: SQLiteDatabase) => new Map(db.getAllSync<{ chapter: number; times: number }>('SELECT chapter, times FROM chapters_read').map(r => [r.chapter, r.times]));
-/** Going back and forth at the end of a chapter within a minute counts once. */
-export function countChapter(db: SQLiteDatabase, chapter: number, now = Date.now()) {
-  return db.runAsync('INSERT INTO chapters_read VALUES (?, 1, ?) ON CONFLICT (chapter) DO UPDATE SET times = times + 1, at = excluded.at WHERE abs(excluded.at - at) >= 60000', chapter, now);
+/** `whole`: it was read from its beginning, so it always counts. Opening only the end of a chapter again within a minute does not. */
+export function countChapter(db: SQLiteDatabase, chapter: number, now = Date.now(), whole = false) {
+  return db.runAsync('INSERT INTO chapters_read VALUES (?, 1, ?) ON CONFLICT (chapter) DO UPDATE SET times = times + 1, at = excluded.at WHERE ? OR abs(excluded.at - at) >= 60000', chapter, now, whole ? 1 : 0);
 }
 
 /** The days on which the whole Bible was finished, up to three. */
@@ -70,10 +70,11 @@ export const clearReading = (db: SQLiteDatabase) => db.execSync(`BEGIN; DELETE F
 export const clearSaved = (db: SQLiteDatabase) => db.execSync('DELETE FROM saved;');
 export const clearEverything = (db: SQLiteDatabase) => db.execSync('BEGIN; DELETE FROM chapters_read; DELETE FROM finished; DELETE FROM saved; DELETE FROM state; COMMIT;');
 
+const HOUR = 45 * 60_000;
 /** The place of the verse on the home screen. It moves on when almost an hour has passed, so drawing again keeps the verse. */
 export function readWidgetPlace(db: SQLiteDatabase, now = Date.now()) {
   const place = read(db, 'widget'), at = read(db, 'widgetAt');
-  if (place !== undefined && at !== undefined && Math.abs(now - at) < 45 * 60_000) return place;
+  if (place !== undefined && at !== undefined && Math.abs(now - at) < HOUR) return place;
   const next = place === undefined ? 0 : place + 1;
   db.runSync('INSERT OR REPLACE INTO state VALUES (?, ?), (?, ?)', 'widget', next, 'widgetAt', now);
   return next;
@@ -90,6 +91,15 @@ export function readSetting(db: SQLiteDatabase, key: Setting, choices: number, n
   return value !== undefined && Number.isInteger(value) && value >= 0 && value < choices ? value : normal;
 }
 export const writeSetting = (db: SQLiteDatabase, key: Setting, value: number) => write(db, key, value);
+
+/** Everything the verse widget looks like, as one number. */
+const verseStyle = (db: SQLiteDatabase) => (['look', 'back', 'size', 'clear'] as const).reduce((sum, key) => sum * 10 + (read(db, key) ?? 9), 0);
+export const noteVerseDrawn = (db: SQLiteDatabase) => write(db, 'widgetStyle', verseStyle(db));
+/** Drawing the verse widget is a lot of work for the phone. It is only needed when its hour is over or a setting changed. */
+export function verseWidgetDue(db: SQLiteDatabase, now = Date.now()) {
+  const at = read(db, 'widgetAt');
+  return at === undefined || Math.abs(now - at) >= HOUR || read(db, 'widgetStyle') !== verseStyle(db);
+}
 
 export type Range = { first: number; last: number };
 export const savedKey = (v: Range) => `${v.first}-${v.last}`;

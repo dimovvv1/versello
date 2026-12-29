@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon, type IconName } from '../ui/Icon';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
@@ -157,10 +157,10 @@ function Bit({ index, gold, from, t, grid, width, low, high }: { index: number; 
   });
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: grid || gold ? size : size * 0.62, ...shape, backgroundColor: color }, style]} />;
 }
-function Button({ icon, text, label, square, onPress }: { icon: keyof typeof Ionicons.glyphMap; text?: string; label?: string; square: boolean; onPress: () => void }) {
+function Button({ icon, text, label, square, onPress }: { icon: IconName; text?: string; label?: string; square: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? text} style={({ pressed }) => ({ minWidth: 48, height: 48, paddingHorizontal: text ? 16 : 0, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: square ? 0 : 24, borderWidth: square ? 3 : 0, borderColor: 'rgba(255,253,242,0.8)', backgroundColor: square ? 'rgba(17,20,43,0.85)' : 'rgba(12,16,20,0.68)', opacity: pressed ? 0.7 : 1 })}>
-      <Ionicons name={icon} size={20} color="#FFFFFF" />
+      <Icon name={icon} size={20} color="#FFFFFF" />
       {text && <Text allowFontScaling={false} style={{ fontFamily: bold, fontSize: 14, color: '#FFFFFF' }}>{text}</Text>}
     </Pressable>
   );

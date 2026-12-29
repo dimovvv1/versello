@@ -2,9 +2,9 @@ import { Asset } from 'expo-asset';
 import { importDatabaseFromAssetAsync, openDatabaseSync } from 'expo-sqlite';
 import { PixelRatio } from 'react-native';
 import { registerWidgetTaskHandler, requestWidgetUpdate, type WidgetInfo, type WidgetRepresentation } from 'react-native-android-widget';
-import { readBooks, readFeed, reference, type Verse } from '../db/bible';
+import { feedOf, readBooks, reference, type Verse } from '../db/bible';
 import { BIBLE_ASSET, BIBLE_NAME } from '../db/bibleFile';
-import { prepareUser, readLastPlace, readPlace, readProgress, readSetting, readWidgetPlace } from '../db/user';
+import { noteVerseDrawn, prepareUser, readLastPlace, readPlace, readProgress, readSetting, readWidgetPlace, verseWidgetDue } from '../db/user';
 import { BACKS, groupsFor, pictureOf } from '../feed/choose';
 import { CLEAR, PICTURES } from '../feed/pictures';
 import { INKS, sceneAt, type Mood } from '../feed/scenes';
@@ -37,16 +37,17 @@ export async function draw({ widgetName, width, height }: Pick<WidgetInfo, 'widg
     return inLooks(look, mood => <ProgressWidget progress={progress} place={place} width={width} height={height} clear={clear} colors={{ all: LIGHT, dark: DARK, black: BLACK, gold: GOLD, goldblack: GOLDBLACK }[mood]} />);
   }
   const place = readWidgetPlace(user), back = BACKS[readSetting(user, 'back', BACKS.length, 0)], scale = PixelRatio.getFontScale() * SIZES[readSetting(user, 'size', SIZES.length, NORMAL)];
-  const { verse, size } = verseFor(readFeed(bible), place, readPlace(user).seed + 1, width, height, scale);
+  const { verse, size } = verseFor(feedOf(bible), place, readPlace(user).seed + 1, width, height, scale);
   const behind = new Map<Mood, Behind>();
   for (const mood of look === 'system' ? ['all', 'dark'] as const : [moodOf(look)]) behind.set(mood, await behindVerse(back, verse, place, mood, clear));
+  if (!always) noteVerseDrawn(user);
   return inLooks(look, mood => <VerseWidget verse={verse} size={size} width={width} height={height} behind={behind.get(mood)!} />);
 }
 async function behindVerse(back: (typeof BACKS)[number], verse: Verse, place: number, mood: Mood, clear: boolean): Promise<Behind> {
   if (back === 'hills') { const scene = sceneAt(place, mood); return { sky: scene.sky[0], ink: scene.ink, soft: scene.soft, hills: scene, clear }; }
   const stories = groupsFor(verse).find(g => g.length)!, { key, bright } = pictureOf(back, stories[place % stories.length], mood);
   const gold = isGold(mood), cropped = (clear || gold) && back === 'pixel';
-  return { sky: mood === 'gold' ? GOLD.paper : mood === 'black' || mood === 'goldblack' ? '#000000' : PICTURES[key].top, ...(gold ? { ink: GOLD.ink, soft: GOLD.accent } : INKS[bright ? 'dark' : 'light']), file: await fileOf(cropped ? CLEAR[`${stories[place % stories.length]}-${bright ? 'day' : 'night'}`] : PICTURES[key].file), cropped, clear };
+  return { sky: mood === 'gold' ? GOLD.paper : mood === 'black' || mood === 'goldblack' ? '#000000' : PICTURES[key].top, ...(gold ? { ink: GOLD.ink, soft: GOLD.accent } : INKS[bright ? 'dark' : 'light']), file: await fileOf((cropped ? CLEAR[`${stories[place % stories.length]}-${bright ? 'day' : 'night'}`] : PICTURES[key].file)()), cropped, clear };
 }
 
 export function register() {
@@ -55,5 +56,5 @@ export function register() {
   });
 }
 export function refresh() {
-  for (const widgetName of ['Verse', 'Progress']) requestWidgetUpdate({ widgetName, renderWidget: draw }).catch(() => {});
+  for (const widgetName of verseWidgetDue(openDatabaseSync('user.db')) ? ['Verse', 'Progress'] : ['Progress']) requestWidgetUpdate({ widgetName, renderWidget: draw }).catch(() => {});
 }

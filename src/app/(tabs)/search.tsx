@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '../../ui/Icon';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { CLOSE, MOST, OPEN, search } from '../../db/bible';
@@ -27,7 +27,7 @@ export default function Search() {
   return (
     <Page title="Search">
       <View style={{ marginHorizontal: 20, marginBottom: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: card, borderWidth: 1, borderColor: line, borderRadius: 14, paddingLeft: 14 }}>
-        <Ionicons name="search" size={20} color={soft} />
+        <Icon name="search" size={20} color={soft} />
         <TextInput value={text} onChangeText={setText} placeholder="Words, or a place like John 3:16" placeholderTextColor={soft} accessibilityLabel="Search the Bible" autoCorrect={false} autoCapitalize="none" returnKeyType="search" keyboardAppearance={dark ? 'dark' : 'light'} maxLength={100} style={{ flex: 1, minHeight: 50, paddingHorizontal: 10, fontFamily: serif, fontSize: 17, color: ink }} />
         {text !== '' && <IconButton icon="close" label="Clear search" color={soft} onPress={() => setText('')} />}
       </View>
@@ -40,7 +40,7 @@ export default function Search() {
         ListHeaderComponent={<>
           {place && start && (
             <Pressable onPress={() => (place.verse ? openVerse({ first: start + place.verse, last: start + place.verse }) : openChapter(place.book.id, place.chapter))} accessibilityRole="button" style={{ backgroundColor: tint, borderRadius: 14, padding: 16, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Ionicons name="book" size={20} color={accent} />
+              <Icon name="book" size={20} color={accent} />
               <Text style={{ flex: 1, fontFamily: bold, fontSize: 17, color: ink }}>Open {place.book.name} {place.chapter}{place.verse ? ':' + place.verse : ''}</Text>
             </Pressable>
           )}

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '../ui/Icon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
@@ -11,7 +11,7 @@ import { ChapterHead, Paper, Rule } from '../ui/gold';
 import { IconButton } from '../ui/parts';
 import { bold, serif } from '../ui/theme';
 
-/** A chapter that fits on the screen cannot be scrolled to its end. It counts as read after this time. */
+/** A chapter that fits on the screen cannot be scrolled to its end. It counts as read after this time. One that is hardly longer needs as much time before it counts again. */
 const SHORT = 10_000;
 
 export default function Read() {
@@ -24,18 +24,20 @@ export default function Read() {
   const [chosen, setChosen] = useState<number>(), scroll = useRef<ScrollViewInstance>(null), moved = useRef(false);
 
   const key = book.id * 1000 + chapter, opened = `${key}-${first}-${start}`;
-  // Where each verse ends on the page, how high the window is, the verse at the top and whether this opening was counted.
+  // Where each verse ends on the page, how high the window is, the verse at the top, whether and when it was counted, and whether it was read from the beginning (`whole`).
+  // Back at its first verse, a chapter can be read and counted again.
   // A verse that was only looked up is not the place to go on from, until the person reads on there (`read`).
-  const page = useRef({ spots: new Map<number, number>(), height: 0, top: start, counted: false, read: !first });
+  const page = useRef({ spots: new Map<number, number>(), height: 0, top: start, counted: false, at: 0, whole: start === 1, read: !first });
   const shown = useRef('');
-  if (shown.current !== opened) { shown.current = opened; page.current = { spots: new Map(), height: page.current.height, top: start, counted: false, read: !first }; moved.current = false; }
+  if (shown.current !== opened) { shown.current = opened; page.current = { spots: new Map(), height: page.current.height, top: start, counted: false, at: 0, whole: start === 1, read: !first }; moved.current = false; }
   useEffect(() => setChosen(undefined), [opened]);
 
   const reached = useCallback((bottom: number) => {
-    const { spots, counted } = page.current, end = spots.get(verses[verses.length - 1].id % 1000);
-    if (counted || end === undefined || bottom < end - 4) return;
+    const { spots, counted, at, height, whole } = page.current, end = spots.get(verses[verses.length - 1].id % 1000), now = Date.now();
+    if (counted || end === undefined || bottom < end - 4 || (end < height * 1.5 && Math.abs(now - at) < SHORT)) return;
     page.current.counted = true;
-    chapterRead(key);
+    page.current.at = now;
+    chapterRead(key, whole);
   }, [chapterRead, key, verses]);
   // Also when coming back from another page: the last place is the one looked at last.
   useFocusEffect(useCallback(() => {
@@ -48,6 +50,8 @@ export default function Read() {
   const rested = ({ nativeEvent: { contentOffset: { y }, layoutMeasurement } }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const top = verses.find(v => (page.current.spots.get(v.id % 1000) ?? 0) > y + 24);
     if (top && (top.id % 1000 !== page.current.top || !page.current.read)) { page.current.read = true; page.current.top = top.id % 1000; writeReading(user, top.id); }
+    const { spots, height } = page.current;
+    if (y < (spots.get(verses[0].id % 1000) ?? 0) && (spots.get(verses[verses.length - 1].id % 1000) ?? 0) > height) { page.current.counted = false; page.current.whole = true; }
     reached(y + layoutMeasurement.height);
   };
 
@@ -84,7 +88,7 @@ export default function Read() {
                 : (
                   <Pressable onPress={() => setChosen(old => (old === id ? undefined : id))} accessibilityRole="button" accessibilityState={{ selected: chosen === id }} style={{ paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: chosen === id ? strong : marked ? tint : undefined }}>
                     <Text style={{ fontFamily: serif, fontSize: 19 * scale, lineHeight: 30 * scale, color: ink }}>
-                      <Text style={{ fontFamily: bold, fontSize: 13 * scale, color: accent }}>{n}  </Text>{text}{savedAs(id) && <Text>  <Ionicons name="heart" size={13} color={accent} /></Text>}
+                      <Text style={{ fontFamily: bold, fontSize: 13 * scale, color: accent }}>{n}  </Text>{text}{savedAs(id) && <Text>  <Icon name="heart" size={13} color={accent} /></Text>}
                     </Text>
                   </Pressable>
                 )}
@@ -111,7 +115,7 @@ export default function Read() {
 function Step({ to, side, onPress }: { to?: readonly [{ name: string }, number]; side: 'left' | 'right'; onPress: () => void }) {
   const { colors: { accent } } = useApp();
   if (!to) return <View style={{ flex: 1 }} />;
-  const arrow = <Ionicons name={side === 'left' ? 'chevron-back' : 'chevron-forward'} size={20} color={accent} />;
+  const arrow = <Icon name={side === 'left' ? 'chevron-back' : 'chevron-forward'} size={20} color={accent} />;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${side === 'left' ? 'Previous' : 'Next'} chapter, ${to[0].name} ${to[1]}`} style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: side === 'left' ? 'flex-start' : 'flex-end', gap: 4 }}>
       {side === 'left' && arrow}

@@ -1,10 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '../../ui/Icon';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../state';
 import { bold } from '../../ui/theme';
 
-const icon = (name: 'albums' | 'book' | 'search' | 'heart') => ({ color, focused }: { color: any; focused: boolean }) => <Ionicons name={focused ? name : `${name}-outline`} size={24} color={color} />;
+const icon = (name: 'albums' | 'book' | 'search' | 'heart') => ({ color, focused }: { color: any; focused: boolean }) => <Icon name={focused ? name : `${name}-outline`} size={24} color={color} />;
 
 export default function TabLayout() {
   const { gilded, colors: { accent, card, gold, line, soft, paper } } = useApp(), { bottom } = useSafeAreaInsets();

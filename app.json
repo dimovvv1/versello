@@ -2,7 +2,7 @@
   "expo": {
     "name": "Versello",
     "slug": "versello",
-    "version": "2.2.0",
+    "version": "2.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -22,14 +22,21 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 13
+      "versionCode": 14
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-sqlite",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/icons.ttf"
+          ]
+        }
+      ],
       "expo-router",
       [
         "react-native-android-widget",
@@ -71,7 +78,8 @@
         {
           "backgroundColor": "#14213D"
         }
-      ]
+      ],
+      "./tools/android/smaller.js"
     ],
     "scheme": "versello"
   }

@@ -20,7 +20,8 @@ fi
 npx expo prebuild --platform android --no-install
 cd android
 # Smaller file: native code is stored compressed, unused resources and the part for moving GIF pictures are left out.
-smaller="-Pexpo.useLegacyPackaging=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true -Pexpo.gif.enabled=false"
+# So are Fresco's parts for blurring and for turning JPEG pictures, the app has neither.
+smaller="-Pandroid.packagingOptions.excludes=**/libnative-filters.so,**/libnative-imagetranscoder.so -Pexpo.useLegacyPackaging=true -Pandroid.enableShrinkResourcesInReleaseBuilds=true -Pexpo.gif.enabled=false"
 nice ./gradlew :app:assembleRelease --no-daemon --max-workers=6 --console=plain -PreactNativeArchitectures=$abi $smaller
 cd ..
 version=$(node -p "require('./app.json').expo.version")
@@ -28,7 +29,7 @@ mkdir -p build
 from=android/app/build/outputs/apk/release/app-release.apk
 if [[ $key != test ]]; then
   signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-  "$signer" sign --ks "$key/eloquia.p12" --ks-key-alias eloquia --ks-pass "file:$key/password.txt" --out "build/Versello-$version$name.apk" "$from"
+  "$signer" sign --ks "$key/eloquia.p12" --v1-signing-enabled false --ks-key-alias eloquia --ks-pass "file:$key/password.txt" --out "build/Versello-$version$name.apk" "$from"
   rm -f "build/Versello-$version$name.apk.idsig"
 else
   cp "$from" "build/Versello-$version$name-testkey.apk"

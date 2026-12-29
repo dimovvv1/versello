@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { closeQuotes, fit, LINE, textArea } from '../src/feed/fit.ts';
+import { closeQuotes, fit, fitBetween, fits, LINE, textArea } from '../src/feed/fit.ts';
 import { AHEAD, BEHIND, release, speedOf, SPRING, windowAt } from '../src/feed/pager.ts';
 import { BLACK, DARK, GOLD, GOLDBLACK, LIGHT } from '../src/ui/theme.ts';
 import { BLACKOUT, GILDED, GILDED_BLACK, sceneAt, SCENES } from '../src/feed/scenes.ts';
 import { BACKS, createChooser, NAMES, pictureOf, sink, storiesFor, storiesOfBook, storiesOfChapter } from '../src/feed/choose.ts';
 import { createOrder } from '../src/feed/shuffle.ts';
 import { findPlace, toSearch } from '../src/db/query.ts';
-import { clearEverything, clearReading, clearSaved, noteFinished, pageSeen, prepareUser, readFinished, waitingPage, readLastChapter, readPlace, readSaved, readScroll, readLastPlace, countChapter, readProgress, readSetting, readUpdate, readWidgetPlace, savedKey, setSaved, writePosition, writeReading, writeScroll, writeSetting, writeUpdate } from '../src/db/user.ts';
+import { noteVerseDrawn, verseWidgetDue, clearEverything, clearReading, clearSaved, noteFinished, pageSeen, prepareUser, readFinished, waitingPage, readLastChapter, readPlace, readSaved, readScroll, readLastPlace, countChapter, readProgress, readSetting, readUpdate, readWidgetPlace, savedKey, setSaved, writePosition, writeReading, writeScroll, writeSetting, writeUpdate } from '../src/db/user.ts';
 import { CLOSE, createPages, MOST, OPEN, readBooks, readChapter, readFeed, readText, search } from '../src/db/bible.ts';
-import { bookLevel, chapterLevel, finished } from '../src/progress.ts';
+import { bookLevel, chapterLevel, createReader, finished } from '../src/progress.ts';
 import { askForUpdate, isDue, newerThan, versionName, versionNumber } from '../src/update.ts';
 import { lineOf, placesIn, progressOf, verseFor } from '../src/widget/words.ts';
 import { font } from '../tools/font.mts';
@@ -208,7 +208,7 @@ test('continuing goes to where the person was last, reading or scrolling', async
   await writeReading(db, 19023005); prepareUser(db); assert.deepEqual(readLastPlace(db), { scrolling: false, verse: 19023005 });
   assert.equal(readScroll(db), 66001002);
 });
-test('chapters are counted once a minute and colour their squares and books', async () => {
+test('chapters are counted and colour their squares and books', async () => {
   const db = expo(new DatabaseSync(':memory:')), now = Date.now();
   prepareUser(db);
   await countChapter(db, 43003, now); await countChapter(db, 43003, now + 59_000);
@@ -216,6 +216,9 @@ test('chapters are counted once a minute and colour their squares and books', as
   await countChapter(db, 43003, now + 60_000); await countChapter(db, 1001, now);
   prepareUser(db);
   assert.equal(readProgress(db).get(43003), 2); assert.equal(readProgress(db).get(1001), 1);
+  // Read from the beginning, it counts at once.
+  for (let i = 1; i <= 3; i++) { await countChapter(db, 65001, now + i * 10_000, true); assert.equal(readProgress(db).get(65001), i); assert.equal(chapterLevel(i), Math.min(i, 2)); }
+  await countChapter(db, 65001, now + 35_000); assert.equal(bookLevel([readProgress(db).get(65001)!]), 2); assert.equal(readProgress(db).get(65001), 3);
   // A clock that was set back does not stop the counting.
   await countChapter(db, 43003, now - 9e9); assert.equal(readProgress(db).get(43003), 3);
   assert.deepEqual([0, 1, 2, 3].map(chapterLevel), [0, 1, 2, 2]);
@@ -228,6 +231,18 @@ test('swiping past the last verse finishes a chapter, starting there or going ba
   assert.deepEqual(go(pages.total - 2, pages.total - 1), [66022]);
   const all = new Set<number>(); for (let p = 1; p < pages.total; p++) for (const c of go(p - 1, p)) all.add(c);
   assert.equal(all.size, 1189);
+});
+test('a chapter counts again after going back to its beginning, not after going back and forth at its end', () => {
+  const pages = createPages(app, books), chapter = (p: number) => Math.floor(pages.verseAt(p).first / 1000), start = pages.placeOf(64001001), end = pages.placeOf(65001001) - 1;
+  const swipe = (pass: ReturnType<typeof createReader>, from: number, to: number) => { const out: string[] = []; for (let p = from; p !== to;) { const next = p + Math.sign(to - p); for (const f of pass(p, next)) out.push(`${f.chapter}${f.whole ? '' : ' end only'}`); p = next; } return out; };
+  const three = createReader(start, pages.total, chapter);
+  for (let i = 0; i < 3; i++) { assert.deepEqual(swipe(three, start, end), ['64001']); assert.deepEqual(swipe(three, end, start), []); }
+  const edge = createReader(end - 3, pages.total, chapter);
+  assert.deepEqual(swipe(edge, end - 3, end + 1), ['64001 end only']); for (let i = 0; i < 5; i++) { assert.deepEqual(swipe(edge, end + 1, end - 2), []); assert.deepEqual(swipe(edge, end - 2, end + 1), []); }
+  assert.deepEqual(swipe(edge, end + 1, start), []); assert.deepEqual(swipe(edge, start, end + 1), ['64001']);
+  // Coming from the chapter before, also with quick swipes, and through the shortest chapter.
+  const psalm = pages.placeOf(19117001), pass = createReader(psalm - 1, pages.total, chapter); assert.deepEqual(pass(psalm - 1, psalm + 2), [{ chapter: 19117, whole: true }]); assert.deepEqual(pass(psalm + 2, psalm + 1), []); assert.deepEqual(pass(psalm + 1, psalm + 2), []);
+  const all = createReader(0, pages.total, chapter); assert.equal(swipe(all, 0, pages.total - 1).filter(c => !c.includes('end')).length, 1189);
 });
 test('a new version is noticed, a strange answer or no internet changes nothing', async () => {
   const db = expo(new DatabaseSync(':memory:')), answer = (tag_name: unknown, ok = true) => (async () => ({ ok, json: async () => ({ tag_name }) })) as any;
@@ -252,6 +267,12 @@ test('the widget moves on every hour and keeps its verse when it is only drawn a
   // Android is never exact, a little early still counts as an hour.
   assert.equal(readWidgetPlace(db, start + hour - 90_000), 1); assert.equal(readWidgetPlace(db, start + 2 * hour), 2); assert.equal(readWidgetPlace(db, start + 9 * hour), 3); assert.equal(readWidgetPlace(db, start), 4);
 });
+test('the verse widget is only drawn again when its hour is over or a setting changed', async () => {
+  const db = expo(new DatabaseSync(':memory:')), now = Date.now(); prepareUser(db);
+  assert.ok(verseWidgetDue(db, now)); readWidgetPlace(db, now); assert.ok(verseWidgetDue(db, now)); await noteVerseDrawn(db); assert.ok(!verseWidgetDue(db, now + 60_000)); assert.ok(verseWidgetDue(db, now + 46 * 60_000));
+  for (const [key, value] of [['look', 5], ['back', 1], ['size', 3], ['clear', 1]] as const) { await writeSetting(db, key, value); assert.ok(verseWidgetDue(db, now), key); await noteVerseDrawn(db); assert.ok(!verseWidgetDue(db, now), key); }
+  clearReading(db); assert.ok(verseWidgetDue(db, now)); await noteVerseDrawn(db); clearEverything(db); assert.ok(verseWidgetDue(db, now));
+});
 test('verses fit into widgets of every size and do not come again soon', () => {
   const lora = font('node_modules/@expo-google-fonts/lora/500Medium/Lora_500Medium.ttf');
   for (const [width, height] of [[180, 110], [250, 110], [350, 165], [410, 200], [350, 280], [350, 370], [410, 560]]) for (const scale of [0.85, 1, 2]) {
@@ -263,6 +284,11 @@ test('verses fit into widgets of every size and do not come again soon', () => {
       seen.add(verse.first);
     }
   }
+});
+test('the quick check for widgets gives the same answer as the careful one', () => {
+  let yes = 0, no = 0;
+  for (const [width, height] of [[60, 40], [130, 74], [154, 144], [170.5, 150.25], [308, 180], [337, 420]]) for (const size of [12, 14, 19]) for (const { text } of feed) { const careful = fitBetween(text, width, height, size, size) !== undefined; assert.equal(fits(text, width, height, size), careful, `${width}x${height} ${size} ${text}`); if (careful) yes++; else no++; }
+  assert.ok(yes > 5000 && no > 5000);
 });
 test('the progress widget counts right and finds a friendly word', () => {
   const all = (times: number) => new Map(books.flatMap(b => Array.from({ length: b.chapters }, (_, i) => [b.id * 1000 + i + 1, times] as [number, number]))), at = 43003005;
@@ -298,6 +324,6 @@ test('clearing deletes exactly what it says', async () => {
   db = await filled(); clearEverything(db); assert.deepEqual(state(db), { read: 0, finished: 0, saved: 0, place: undefined, look: 0, size: 1, position: 0 });
 });
 test('every pixel picture also exists without its sky', () => {
-  const source = readFileSync('src/feed/pictures.ts', 'utf8'), keys = [...source.matchAll(/^  'pixel-(.+-(?:day|night))':/gm)].map(m => m[1]), clear = new Map([...source.matchAll(/^  '([^']+)': require\('\.\.\/\.\.\/(assets[^']+)'\)/gm)].map(m => [m[1], m[2]]));
+  const source = readFileSync('src/feed/pictures.ts', 'utf8'), keys = [...source.matchAll(/^  'pixel-(.+-(?:day|night))':/gm)].map(m => m[1]), clear = new Map([...source.matchAll(/^  '([^']+)': \(\) => require\('\.\.\/\.\.\/(assets[^']+)'\)/gm)].map(m => [m[1], m[2]]));
   assert.ok(keys.length > 500); assert.deepEqual(keys.filter(k => !existsSync(clear.get(k) ?? '-')), []); assert.equal(clear.size, keys.length);
 });

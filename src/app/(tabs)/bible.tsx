@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '../../ui/Icon';
 import { router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -23,7 +23,7 @@ export default function Bible() {
     <Page title="Bible" action={
       <Pressable onPress={() => openScroll()} accessibilityRole="button" accessibilityLabel="Scroll through the Bible" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 15, marginRight: 4, borderRadius: 22, overflow: 'hidden', opacity: gilded && pressed ? 0.8 : 1, backgroundColor: pressed ? chosen : tint })}>
         {gilded && <Leaf />}
-        <Ionicons name="albums-outline" size={19} color={gilded ? colors.goldInk : accent} />
+        <Icon name="albums-outline" size={19} color={gilded ? colors.goldInk : accent} />
         <Text style={{ fontFamily: bold, fontSize: 15, color: gilded ? colors.goldInk : accent }}>Scroll</Text>
       </Pressable>
     }>
@@ -50,7 +50,7 @@ export default function Bible() {
         {finished.length >= 3 && !goldSeen && (
           <View style={{ borderWidth: 1.5, borderColor: colors.gold, backgroundColor: colors.card, borderRadius: 14, paddingLeft: 16, paddingBottom: 14, marginBottom: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Ionicons name="sparkles" size={18} color={accent} />
+              <Icon name="sparkles" size={18} color={accent} />
               <Text style={{ flex: 1, fontFamily: bold, fontSize: 16, color: ink, marginLeft: 10 }}>New: two golden looks</Text>
               <IconButton icon="close" label="Close this hint" color={soft} onPress={() => setGoldSeen(true)} />
             </View>
@@ -62,7 +62,7 @@ export default function Bible() {
         )}
         {last && (
           <Pressable onPress={goOn} accessibilityRole="button" style={{ backgroundColor: tint, borderRadius: 14, padding: 16, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12, ...(gilded && { borderWidth: 1.5, borderColor: colors.gold }) }}>
-            <Ionicons name={last.scrolling ? 'albums' : 'bookmark'} size={20} color={accent} />
+            <Icon name={last.scrolling ? 'albums' : 'bookmark'} size={20} color={accent} />
             <Text style={{ flex: 1, fontFamily: bold, fontSize: 17, color: ink }}>Continue {last.scrolling ? 'scrolling at' : 'reading'} {nameOf({ first: last.verse, last: last.verse })}</Text>
           </Pressable>
         )}

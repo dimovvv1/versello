@@ -40,6 +40,24 @@ export function fitBetween(text: string, width: number, height: number, largest:
   return undefined;
 }
 
+/** The same widths by letter code, for `fits`. */
+let codes: Uint16Array | undefined;
+const widths = () => { if (!codes) { codes = new Uint16Array(0x2100).fill(900); for (const c in LETTERS) if (c.charCodeAt(0) < codes.length) codes[c.charCodeAt(0)] = LETTERS[c]; } return codes; };
+/** Whether a text fits at one size: the same answer as `fitBetween`, in one pass without new objects. The widget asks it for every chosen verse. */
+export function fits(text: string, width: number, height: number, size: number) {
+  const table = widths(), room = (width / size / 1.025) * 1000, space = table[32], most = Math.floor(height / Math.round(size * LINE));
+  let count = 1, used = 0, word = 0;
+  for (let i = 0; i <= text.length; i++) {
+    const code = i === text.length ? 32 : text.charCodeAt(i);
+    if (code !== 32) { word += code < 0x2100 ? table[code] : 900; continue; }
+    if (word > room) return false;
+    if (used && used + space + word > room) { count++; used = word; if (count > most) return false; }
+    else used += (used ? space : 0) + word;
+    word = 0;
+  }
+  return count <= most;
+}
+
 /** A verse can open or close a quotation that runs over several verses. On a card of its own it gets both marks. */
 export function closeQuotes(text: string) {
   if (!/[“”]/.test(text)) return text;

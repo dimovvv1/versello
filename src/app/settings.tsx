@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '../ui/Icon';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, Switch, Text, View, type ScrollViewInstance } from 'react-native';
@@ -63,7 +63,7 @@ export default function Settings() {
             {LOOKS.filter(l => !isGold(l) || unlocked).map(l => (
               <Pressable key={l} onPress={() => setLook(l)} accessibilityRole="radio" accessibilityLabel={`${LOOK_NAMES[l]}${isGold(l) && !goldSeen ? ', new' : ''}`} accessibilityState={{ checked: look === l }} style={{ flexDirection: 'row', gap: 7, flexGrow: 1, flexBasis: '45%', minHeight: 52, paddingHorizontal: 4, borderRadius: 14, borderWidth: look === l ? 2 : 1, borderColor: isGold(l) ? GOLD.gold : look === l ? accent : line, backgroundColor: l === 'goldblack' ? '#000000' : look === l ? tint : card, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {l === 'gold' && <Leaf />}
-                {isGold(l) && (look === l || !goldSeen) && <Ionicons name={look === l ? 'checkmark-circle' : 'sparkles'} size={17} color={l === 'gold' ? GOLD.goldInk : GOLD.accent} />}
+                {isGold(l) && (look === l || !goldSeen) && <Icon name={look === l ? 'checkmark-circle' : 'sparkles'} size={17} color={l === 'gold' ? GOLD.goldInk : GOLD.accent} />}
                 <Text style={{ fontFamily: look === l || isGold(l) ? bold : serif, fontSize: 15, color: l === 'gold' ? GOLD.goldInk : l === 'goldblack' ? GOLD.accent : look === l ? accent : ink, textAlign: 'center' }}>{LOOK_NAMES[l]}</Text>
               </Pressable>
             ))}

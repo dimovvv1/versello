@@ -19,3 +19,20 @@ export function finished(from: number, to: number, total: number, chapterAt: (pl
   if (to > from && to - from <= 4) for (let place = from + 1; place <= to; place++) if (place === total - 1 || chapterAt(place + 1) !== chapterAt(place)) done.push(chapterAt(place));
   return done;
 }
+
+/**
+ * Follows somebody who swipes through the Bible and says which chapters were finished, and whether from the beginning (`whole`).
+ * Going back and forth at the end finishes a chapter once. After its first verse was seen again it can be finished again.
+ */
+export function createReader(start: number, total: number, chapterAt: (place: number) => number) {
+  const done = new Set<number>(), begun = new Set<number>();
+  const pass = (place: number) => { const chapter = chapterAt(place); if (place === 0 || chapterAt(place - 1) !== chapter) { done.delete(chapter); begun.add(chapter); } };
+  pass(start);
+  return (from: number, to: number) => {
+    if (Math.abs(to - from) > 4) pass(to);
+    else for (let place = from; place !== to;) pass(place += Math.sign(to - from));
+    const found = finished(from, to, total, chapterAt).filter(chapter => !done.has(chapter)).map(chapter => ({ chapter, whole: begun.has(chapter) }));
+    for (const { chapter } of found) done.add(chapter);
+    return found;
+  };
+}

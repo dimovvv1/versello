@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon } from '../ui/Icon';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -34,7 +34,7 @@ export default function Clear() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: inset.bottom + 32, gap: 14, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
         {choices.map(c => (
           <Pressable key={c.what} onPress={() => { setDone(undefined); setAsked(c.what); }} accessibilityRole="button" accessibilityLabel={c.title} accessibilityHint={c.text} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: 14, borderWidth: 1, borderColor: c.what === 'everything' ? red : line, backgroundColor: pressed ? tint : card })}>
-            <Ionicons name={c.icon} size={24} color={c.what === 'everything' ? red : accent} />
+            <Icon name={c.icon} size={24} color={c.what === 'everything' ? red : accent} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ fontFamily: bold, fontSize: 17, color: c.what === 'everything' ? red : ink }}>{c.title}</Text>
               <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>{c.text}</Text>
@@ -46,7 +46,7 @@ export default function Clear() {
       <Modal visible={!!now} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setAsked(undefined)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 }}>
           {now && <View accessibilityViewIsModal style={{ backgroundColor: paper, borderRadius: 20, borderWidth: 2, borderColor: red, padding: 22, gap: 14, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Ionicons name="warning" size={28} color={red} /><Text accessibilityRole="header" style={{ flex: 1, fontFamily: bold, fontSize: 20, color: ink }}>{now.title}?</Text></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name="warning" size={28} color={red} /><Text accessibilityRole="header" style={{ flex: 1, fontFamily: bold, fontSize: 20, color: ink }}>{now.title}?</Text></View>
             <Text style={{ fontFamily: serif, fontSize: 16, lineHeight: 24, color: ink }}>{now.warning}</Text>
             <Text style={{ fontFamily: bold, fontSize: 16, color: red }}>This cannot be undone.</Text>
             <Pressable onPress={() => setAsked(undefined)} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 25, backgroundColor: tint, alignItems: 'center', justifyContent: 'center', marginTop: 4 }}><Text style={{ fontFamily: bold, fontSize: 16, color: accent }}>Cancel, keep my data</Text></Pressable>
