@@ -217,11 +217,11 @@ test('chapters are counted and colour their squares and books', async () => {
   prepareUser(db);
   assert.equal(readProgress(db).get(43003), 2); assert.equal(readProgress(db).get(1001), 1);
   // Read from the beginning, it counts at once.
-  for (let i = 1; i <= 3; i++) { await countChapter(db, 65001, now + i * 10_000, true); assert.equal(readProgress(db).get(65001), i); assert.equal(chapterLevel(i), Math.min(i, 2)); }
+  for (let i = 1; i <= 3; i++) { await countChapter(db, 65001, now + i * 10_000, true); assert.equal(readProgress(db).get(65001), i); assert.equal(chapterLevel(i), i === 3 ? 2 : 1); }
   await countChapter(db, 65001, now + 35_000); assert.equal(bookLevel([readProgress(db).get(65001)!]), 2); assert.equal(readProgress(db).get(65001), 3);
   // A clock that was set back does not stop the counting.
   await countChapter(db, 43003, now - 9e9); assert.equal(readProgress(db).get(43003), 3);
-  assert.deepEqual([0, 1, 2, 3].map(chapterLevel), [0, 1, 2, 2]);
+  assert.deepEqual([0, 1, 2, 3, 9].map(chapterLevel), [0, 1, 1, 2, 2]);
   assert.deepEqual([[0], [1], [2], [3], [1, 0, 5], [1, 1, 9], [3, 2, 3], [3, 3, 4]].map(bookLevel), [0, 1, 1, 2, 0, 1, 1, 2]);
 });
 test('swiping past the last verse finishes a chapter, starting there or going back does not', () => {

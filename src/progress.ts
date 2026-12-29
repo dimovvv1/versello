@@ -1,7 +1,7 @@
-/** How far something has been read: brown after the first time, gold after more. */
+/** How far something has been read: brown after the first time, gold after the third. */
 export type Level = 0 | 1 | 2;
-/** A chapter is gold from the second time on. */
-export const chapterLevel = (times: number): Level => (times >= 2 ? 2 : times >= 1 ? 1 : 0);
+/** A chapter is gold from the third time on, like a book. */
+export const chapterLevel = (times: number): Level => (times >= 3 ? 2 : times >= 1 ? 1 : 0);
 /** A book is brown when every chapter was read, and gold when every chapter was read three times. */
 export function bookLevel(times: number[]): Level {
   const least = Math.min(...times);

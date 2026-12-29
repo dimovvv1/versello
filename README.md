@@ -8,7 +8,7 @@
 ## What it does
 - **Verses:** 2,210 chosen verses in mixed order, one per page. Swipe up for the next one. The app continues where you stopped.
 - **The whole Bible:** all 66 books, as text by chapter or verse by verse from Genesis to Revelation. The Bible page takes you back to where you were last.
-- **Your progress:** a chapter read to its end turns brown, gold when you read it again. The name of a book turns brown when every chapter was read, and gold when every chapter was read three times.
+- **Your progress:** a chapter read to its end turns brown, and gold when you have read it three times. The name of a book turns brown when every chapter was read, and gold when every chapter was read three times.
 - **Two widgets** for the home screen: a new verse about every hour with a picture that suits it, and your progress with the way back to your place. Their background can be clear, so that only the picture and the words lie on your wallpaper.
 - **Finishing the Bible** is worth a celebration: one page after the first full reading and another after the third, which also unlocks two golden looks: gold and silver ink on purple parchment, like the most precious Bibles of the 6th century, or on black. Both match the style you chose.
 - **Search:** words in any form ("loving" also finds "loved") or places like `John 3:16`, `ps 23` or `1 cor 13:4`.

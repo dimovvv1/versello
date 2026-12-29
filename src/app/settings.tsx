@@ -69,7 +69,7 @@ export default function Settings() {
             ))}
           </View>
           <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>Black is for AMOLED screens. Black pixels are switched off there, which saves battery.</Text>
-          {unlocked && <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>The two golden looks are your reward for reading the whole Bible three times: gold and silver ink, on purple parchment like the most precious old Bibles, or on black. Chapters you read once are silver there, and gold when you read them again.</Text>}
+          {unlocked && <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 21, color: soft }}>The two golden looks are your reward for reading the whole Bible three times: gold and silver ink, on purple parchment like the most precious old Bibles, or on black. Chapters you read once are silver there, and gold after three times.</Text>}
         </Part>
         <Part title="Widgets">
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, backgroundColor: card, borderWidth: 1, borderColor: line, borderRadius: 14, paddingHorizontal: 16 }}>
